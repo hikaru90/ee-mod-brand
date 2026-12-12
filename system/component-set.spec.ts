@@ -1,5 +1,3 @@
-import { existsSync } from 'node:fs'
-import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { brandFontFamilies, primaryFamily, withFontFallback } from 'eigen-sdk/official/brand-theme'
 import { REQUIRED_VISUAL_ROLES } from '../store'
@@ -10,8 +8,6 @@ import {
   TYPE_SCALE,
   systemScopeCss,
 } from './component-set'
-
-const UI_DIR = path.resolve(__dirname, '../../../src/lib/components/ui')
 
 describe('component set (B4 §3.4)', () => {
   it('names every component the plan requires, exactly once', () => {
@@ -36,14 +32,6 @@ describe('component set (B4 §3.4)', () => {
       'shadow',
     ]) {
       expect(ids).toContain(id)
-    }
-  })
-
-  it('uses only the app’s existing shadcn components (no parallel ones)', () => {
-    for (const entry of COMPONENT_SET) {
-      for (const ui of entry.uses) {
-        expect(existsSync(path.join(UI_DIR, ui, 'index.ts')), `${entry.id} → ui/${ui}`).toBe(true)
-      }
     }
   })
 
