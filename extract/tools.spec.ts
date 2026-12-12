@@ -5,8 +5,9 @@ import { expandSeeds } from '../style-format/expand'
 import { validSeeds } from '../style-format/seeds.spec'
 import { BrowserUnavailableError } from './capture-errors'
 import { GuideUploadError } from './guide'
-import { InMemoryBrandExtractionStore } from './store'
-import { createBrandExtractTools, type BrandExtractToolDeps } from './tools'
+import { InMemoryBrandExtractionStore, type BrandExtractionStore } from './store'
+import type { CANDIDATE_LABELS, ProposedCandidate } from './propose'
+import { createBrandExtractTools, type BrandExtractToolDeps, type ProposeGuideStep, type ProposeStep } from './tools'
 
 // toolError / humanDecisionRequired throw the SDK host's refusal: the test host's (code on the error).
 bindTestHost()
@@ -35,22 +36,23 @@ function fakeCapture() {
   }))
 }
 
-function fakePropose() {
+function proposedCandidates(): ProposedCandidate[] {
   const expanded = expandSeeds(validSeeds())
-  const candidate = (label: string) => ({
+  const candidate = (label: (typeof CANDIDATE_LABELS)[number]) => ({
     label,
     seeds: validSeeds(),
     cssVars: expanded.cssVars,
     darkCssVars: expanded.darkCssVars,
   })
-  return vi.fn(
-    async () =>
-      [
-        candidate('Color-led'),
-        { label: 'Type-led', error: 'invalid json' },
-        candidate('Structure-led'),
-      ] satisfies import('./propose').ProposedCandidate[],
-  )
+  return [candidate('Color-led'), { label: 'Type-led', error: 'invalid json' }, candidate('Structure-led')]
+}
+
+function fakePropose() {
+  return vi.fn<ProposeStep>(async () => proposedCandidates())
+}
+
+function fakeProposeGuide() {
+  return vi.fn<ProposeGuideStep>(async () => proposedCandidates())
 }
 
 function wiredRegistry(deps: BrandExtractToolDeps = {}) {
@@ -327,7 +329,7 @@ describe('brand guide upload tools', () => {
 
   it('propose on a guide session reads the guide (not a digest) and feeds back prior verdicts', async () => {
     const propose = fakePropose()
-    const proposeGuide = fakePropose()
+    const proposeGuide = fakeProposeGuide()
     const { store, registry, activations } = wiredRegistry({ propose, proposeGuide })
     await activations.set('brand', true)
     const started = (await registry.execute(
@@ -366,7 +368,7 @@ describe('brand guide upload tools', () => {
   })
 
   it('the full loop runs for a guide: start -> propose -> judge -> accept stages a corpus item naming the guide', async () => {
-    const { store, registry, activations } = wiredRegistry({ proposeGuide: fakePropose() })
+    const { store, registry, activations } = wiredRegistry({ proposeGuide: fakeProposeGuide() })
     await activations.set('brand', true)
     const started = (await registry.execute(
       'brand.extract_guide_start',
@@ -423,7 +425,7 @@ describe('brand guide upload tools', () => {
   })
 })
 
-async function sessionFixture(store: InMemoryBrandExtractionStore) {
+async function sessionFixture(store: BrandExtractionStore) {
   const session = await store.createSession({ url: 'https://example.com', title: 'Example' })
   await store.createRound({
     sessionId: session.id,

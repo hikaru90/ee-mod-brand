@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi, type Mock } from 'vitest'
 import { expandSeeds } from '../style-format/expand'
 import { validSeeds } from '../style-format/seeds.spec'
 import {
@@ -17,11 +17,8 @@ function chatResponse(content: string): unknown {
 
 function mockChat(
   impl: (temperature: number) => string,
-): ChatCompletionFn & { mock: ReturnType<typeof vi.fn> } {
-  const fn = vi.fn(async (input: { temperature?: number }) =>
-    chatResponse(impl(input.temperature ?? 0)),
-  )
-  return fn as unknown as ChatCompletionFn & { mock: ReturnType<typeof vi.fn> }
+): Mock<ChatCompletionFn> {
+  return vi.fn<ChatCompletionFn>(async (input) => chatResponse(impl(input.temperature ?? 0)))
 }
 
 describe('proposeCandidates', () => {

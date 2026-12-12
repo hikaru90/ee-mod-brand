@@ -115,7 +115,7 @@ describe('knnFor', () => {
   it('a pastel has pastel nearest neighbors, not terminals', () => {
     const entries = vectors(toyCorpus())
     const pastel = entries.find((e) => e.name === 'pastel a')
-    const knn = knnFor(entries, pastel.id, 4)
+    const knn = knnFor(entries, pastel!.id, 4)
     const names = knn.map((id) => entries.find((e) => e.id === id)?.name)
     expect(names.slice(0, 2)).toEqual(expect.arrayContaining(['pastel b', 'pastel c']))
     expect(names.slice(2, 4)).toEqual(expect.arrayContaining(['editorial a', 'editorial c']))
@@ -126,7 +126,7 @@ describe('knnFor', () => {
 function styleDistanceOf(entries: { id: string; vector: StyleVector }[], aId: string, bId: string): number {
   const a = entries.find((e) => e.id === aId)
   const b = entries.find((e) => e.id === bId)
-  return styleDistance(a.vector, b.vector)
+  return styleDistance(a!.vector, b!.vector)
 }
 
 describe('clusterCorpus', () => {
@@ -155,7 +155,7 @@ describe('clusterCorpus', () => {
     const clusters = clusterCorpus(vectors(items))
     const owning = clusters.find((c) => c.memberIds.includes(oddball.id))
     expect(owning).toBeDefined()
-    expect(owning.memberIds.some((id) => items.find((i) => i.id === id)?.name.startsWith('pastel'))).toBe(true)
+    expect(owning!.memberIds.some((id) => items.find((i) => i.id === id)?.name.startsWith('pastel'))).toBe(true)
   })
 
   it('is deterministic (same input, same output)', () => {

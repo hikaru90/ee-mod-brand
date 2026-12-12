@@ -195,7 +195,7 @@ describe('deriveSeedsFromShadcnVars', () => {
   })
 
   it('maps radius to shapeCharacter thresholds', () => {
-    const mk = (radius) => deriveSeedsFromShadcnVars({ cssVars: { '--primary': 'oklch(0.6 0.1 200)', '--secondary': 'oklch(0.6 0.1 200)', '--accent': 'oklch(0.6 0.1 200)', '--muted': 'oklch(0.9 0 200)', '--radius': radius } })
+    const mk = (radius: string) => deriveSeedsFromShadcnVars({ cssVars: { '--primary': 'oklch(0.6 0.1 200)', '--secondary': 'oklch(0.6 0.1 200)', '--accent': 'oklch(0.6 0.1 200)', '--muted': 'oklch(0.9 0 200)', '--radius': radius } })
     expect(mk('0rem').shapeCharacter).toBe('sharp')
     expect(mk('0.5rem').shapeCharacter).toBe('soft')
     expect(mk('2rem').shapeCharacter).toBe('pill')

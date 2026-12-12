@@ -18,7 +18,9 @@ const intent = {
   motion: 'productive',
 } as const
 
-function variant(id: string, source: unknown = { kind: 'author' }) {
+type Variant = TaxonomyDraft['genres'][number]['styles'][number]['variants'][number]
+
+function variant(id: string, source: Variant['source'] = { kind: 'author' }): Variant {
   return { id, name: id, description: `${id} desc`, axes: ['colour-mood'], intent, source }
 }
 

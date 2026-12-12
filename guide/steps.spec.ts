@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { brandGuideAnswer } from '../decision-kinds'
 import { FLAWS } from './progress'
-import { CANVAS_BOXES, FIT_PAIRS, PHASES, STEPS } from './steps'
+import { CANVAS_BOXES, FIT_PAIRS, PARTS, PILLARS, STEPS } from './steps'
 
 /** Every { en, de } in the process, with its path. */
 function texts(value: unknown, path = ''): { path: string; en: unknown; de: unknown }[] {
@@ -13,7 +13,7 @@ function texts(value: unknown, path = ''): { path: string; en: unknown; de: unkn
 
 describe('the brand process', () => {
   it('has every text in English and German', () => {
-    const all = texts([PHASES, STEPS])
+    const all = texts([PILLARS, PARTS, STEPS])
     expect(all.length).toBeGreaterThan(300)
     expect(all.filter((t) => typeof t.en !== 'string' || typeof t.de !== 'string' || !t.en.trim() || !t.de.trim())).toEqual([])
   })

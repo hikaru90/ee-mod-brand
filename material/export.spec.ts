@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { exportMaterial, materialFileName, type MaterialRenderer } from './export'
 import { formatById, type MaterialFormat } from './formats'
+import type { BrandVisualSet } from '../store'
 
 const cssVars = {
   '--background': '#ffffff',
@@ -11,10 +12,23 @@ const cssVars = {
   '--muted-foreground': '#555555',
   '--font-display': '"Fraunces", serif',
 }
-const active = { id: 's1', name: 'Blueprint', cssVars, darkCssVars: null }
+const active: BrandVisualSet = {
+  id: 's1',
+  status: 'active',
+  name: 'Blueprint',
+  sourceItemId: null,
+  pickedItemIds: [],
+  pickerNodeId: null,
+  seeds: null,
+  cssVars,
+  darkCssVars: null,
+  pins: {},
+  createdAt: '2026-01-01T00:00:00.000Z',
+  updatedAt: '2026-01-01T00:00:00.000Z',
+}
 const logoBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47])
 
-function setup(opts: { style?: typeof active | null; logo?: boolean } = {}) {
+function setup(opts: { style?: BrandVisualSet | null; logo?: boolean } = {}) {
   const rendered: Array<{ html: string; format: MaterialFormat; fonts: string[] }> = []
   const render: MaterialRenderer = async (html, format, fonts) => {
     rendered.push({ html, format, fonts })

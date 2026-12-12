@@ -23,7 +23,7 @@ const req = (body: unknown) =>
     request: new Request('http://x/api/brand/picker/choose', { method: 'POST', body: JSON.stringify(body) }),
   }) as never
 
-async function status(p: Promise<unknown>): Promise<number> {
+async function status(p: Response | Promise<Response>): Promise<number> {
   try {
     const res = await p
     return (res as Response).status
