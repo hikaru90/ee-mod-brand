@@ -130,6 +130,7 @@ describe('brand social: library', () => {
       captions: { instagram: 'Soon on the feed', linkedin: 'A word for LinkedIn' },
       status: 'ready',
       plannedFor: null,
+      subreddit: null, // no Reddit chosen (owner wish f841cf30)
       format: 'portrait',
       graphic: p.graphic,
     })

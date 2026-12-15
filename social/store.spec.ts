@@ -74,8 +74,8 @@ function contract(name: string, make: () => SocialPostStore, cleanup?: (ids: str
       await expect(store.blobInUse(sha('b'))).resolves.toBe(true)
     })
 
-    it('an upload without files fails loud', async () => {
-      await expect(store.createUpload({ title: 'Empty', networks: ['x'] }, [], person)).rejects.toThrow(/at least one file/)
+    it('an upload without files is a text-only post (owner wish f841cf30: the image is optional)', async () => {
+      await expect(store.createUpload({ title: 'Empty', networks: ['x'] }, [], person)).resolves.toMatchObject({ source: 'upload', title: 'Empty', media: [] })
     })
 
     it('updates captions, status and day; captions follow the networks', async () => {

@@ -25,6 +25,7 @@ describe('parseUploadForm', () => {
       captions: { instagram: 'Our day out' },
       status: 'ready',
       plannedFor: '2026-12-01',
+      subreddit: null, // no Reddit chosen (owner wish f841cf30)
     })
     expect(files).toEqual([{ name: 'one.jpg', mime: 'image/jpeg', bytes: new Uint8Array([1, 2, 3]) }])
   })

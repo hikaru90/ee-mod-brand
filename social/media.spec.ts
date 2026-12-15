@@ -136,7 +136,7 @@ describe('social media service', () => {
 describe('a post without an image (owner wish f841cf30)', () => {
   it('uploads a text-only Reddit post with its subreddit', async () => {
     const posts = new InMemorySocialPostStore()
-    const media = createSocialMediaService({ posts, blobs, maxUploadBytes: 1000 })
+    const media = createSocialMediaService({ posts, blobs: memoryBlobs(), maxUploadBytes: 1000 })
     const post = await media.uploadPost(person, { title: 'AMA', networks: ['reddit'], status: 'posted', plannedFor: '2026-12-01', subreddit: 'r/sveltejs' }, [])
     expect(post).toMatchObject({ source: 'upload', media: [], networks: ['reddit'], subreddit: 'sveltejs', plannedFor: '2026-12-01' })
   })
