@@ -8,6 +8,7 @@
   import {
     SOCIAL_NETWORK_LABELS,
     SOCIAL_STATUSES,
+    SOCIAL_STATUS_TONE,
     compareSocialPosts,
     type SocialPost,
     type SocialPostStatus,
@@ -71,7 +72,7 @@
     Object.fromEntries(SOCIAL_STATUSES.map((s) => [s, posts.filter((p) => p.status === s).length])),
   )
 
-  /** Keeps the library in the tools' order: by planned day, undated last (compareSocialPosts). */
+  /** Keeps the library in the tools' order: newest first by date, else creation day (compareSocialPosts). */
   function replace(post: SocialPost) {
     posts = (
       posts.some((p) => p.id === post.id)
@@ -234,6 +235,8 @@
                   <SocialPdfThumb url={mediaUrl(post.media[0].id)} render={pdfThumb} />
                 {:else if post.media[0]}
                   <img class="size-full object-cover" src={mediaUrl(post.media[0].id)} alt="" />
+                {:else if post.source === 'upload'}
+                  <span class="text-xs text-muted-foreground">{m.brand_social_text_only()}</span>
                 {:else}
                   <span class="text-xs text-muted-foreground">{m.brand_social_graphic()}</span>
                 {/if}
@@ -241,20 +244,18 @@
               <span class="truncate text-sm font-medium">{post.title}</span>
               <span class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
                 <span class="inline-flex items-center gap-1">
+                  <!-- Coloured like the contacts' stage dots (owner wish d521224c): SOCIAL_STATUS_TONE. -->
                   <span
-                    class={cn(
-                      'size-1.5 rounded-full',
-                      post.status === 'posted'
-                        ? 'bg-foreground/40'
-                        : post.status === 'ready'
-                          ? 'bg-primary'
-                          : 'border border-foreground/40',
-                    )}
+                    class="size-1.5 rounded-full"
+                    style:background-color={SOCIAL_STATUS_TONE[post.status]}
+                    data-testid="social-status-dot"
+                    data-status={post.status}
                     aria-hidden="true"
                   ></span>
                   {statusLabel(post.status)}
                 </span>
                 {#if post.plannedFor}<span>{day(post.plannedFor)}</span>{/if}
+                {#if post.subreddit}<span>r/{post.subreddit}</span>{/if}
                 {#if post.media.length > 1}<span>{m.brand_social_images({ count: post.media.length })}</span>{/if}
               </span>
               <span class="truncate text-xs text-muted-foreground"

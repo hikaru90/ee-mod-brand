@@ -85,7 +85,8 @@ const uploadInput = z
     captions: z.record(z.string(), z.string()).optional(),
     status: socialStatusSchema.optional(),
     plannedFor: z.string().nullable().optional(),
-    files: z.array(uploadFile).min(1).max(SOCIAL_MAX_IMAGES),
+    subreddit: z.string().nullable().optional(),
+    files: z.array(uploadFile).max(SOCIAL_MAX_IMAGES).default([]).describe('optional: none makes a text-only post'),
   })
   .strict()
 const deleteInput = getInput
@@ -118,7 +119,7 @@ export function createBrandSocialTools(deps: BrandSocialToolDeps = {}): ToolDesc
     {
       name: 'brand.social_post_list',
       module: 'brand',
-      summary: `List the company's social media posts (Brand › Social) by planned day (earliest first; posts without a day last; same day newest first), optionally by status (draft | ready | posted). Each has its networks (${SOCIAL_NETWORKS.join(', ')}), one caption per network, an optional planned day, and either a branded graphic (copy + format) or uploaded files.`,
+      summary: `List the company's social media posts (Brand › Social), newest first whatever the status: by the post's date (plannedFor), or its creation day when it has no date; same day newest-created first. Optionally by status (draft | ready | posted). Each has its networks (${SOCIAL_NETWORKS.join(', ')}), one caption per network, an optional date (planned or when it went out), a subreddit for Reddit posts, and either a branded graphic (copy + format) or uploaded files (possibly none: a text-only post).`,
       auditClass: 'read',
       inputSchema: listInput,
       permission,
@@ -144,7 +145,7 @@ export function createBrandSocialTools(deps: BrandSocialToolDeps = {}): ToolDesc
     {
       name: 'brand.social_post_create',
       module: 'brand',
-      summary: `Draft a social media post as a branded graphic in the company's active style (Brand › Social): title (internal name), format — ${formats} — the graphic's copy { headline, body, cta, mode light|dark }, the target networks, optional captions per network, status (default draft) and an optional plannedFor day (YYYY-MM-DD). The graphic is drawn from the active visual set; the person downloads it from the tab. For captions call brand.social_caption_suggest, show the variants, and save the chosen ones with brand.social_post_update. Nothing is posted to the networks.`,
+      summary: `Draft a social media post as a branded graphic in the company's active style (Brand › Social): title (internal name), format — ${formats} — the graphic's copy { headline, body, cta, mode light|dark }, the target networks, optional captions per network, status (default draft), an optional plannedFor date (YYYY-MM-DD; planned or when it went out) and, when it targets reddit, the subreddit. The graphic is drawn from the active visual set; the person downloads it from the tab. For captions call brand.social_caption_suggest, show the variants, and save the chosen ones with brand.social_post_update. Nothing is posted to the networks.`,
       auditClass: 'mutate',
       approvalRisk: 'internal',
       activity: (input: { title?: string }) => `Drafted the social post “${input.title ?? 'untitled'}”`,
@@ -156,7 +157,7 @@ export function createBrandSocialTools(deps: BrandSocialToolDeps = {}): ToolDesc
       name: 'brand.social_post_update',
       module: 'brand',
       summary:
-        'Change a social media post (Brand › Social): title, networks, captions (replaces the whole map; one caption per targeted network), status (draft | ready | posted), plannedFor (YYYY-MM-DD or null), and for branded graphics the format and the graphic copy. Taking a network off drops its caption. Nothing is posted to the networks.',
+        'Change a social media post (Brand › Social): title, networks, captions (replaces the whole map; one caption per targeted network), status (draft | ready | posted), plannedFor (the post\'s date, YYYY-MM-DD or null), subreddit (Reddit posts; null clears), and for branded graphics the format and the graphic copy. Taking a network off drops its caption (and taking Reddit off its subreddit). Nothing is posted to the networks.',
       auditClass: 'mutate',
       approvalRisk: 'internal',
       activity: (_input: unknown, output?: SocialPost) => (output ? `Updated the social post “${output.title}”` : 'Updated a social post'),
@@ -167,7 +168,7 @@ export function createBrandSocialTools(deps: BrandSocialToolDeps = {}): ToolDesc
     {
       name: 'brand.social_post_upload',
       module: 'brand',
-      summary: `Add a social media post from uploaded files (Brand › Social): up to ${SOCIAL_MAX_IMAGES} images (a carousel) exactly one video, or exactly one PDF (a LinkedIn document carousel, its pages the slides), each as { filename, mime, dataB64 } — the same types and size limit as the tab — plus title, networks, optional captions per network, status (default draft) and plannedFor (YYYY-MM-DD). Nothing is posted to the networks.`,
+      summary: `Add a social media post that's already made (Brand › Social): optional files — up to ${SOCIAL_MAX_IMAGES} images (a carousel), exactly one video, or exactly one PDF (a LinkedIn document carousel, its pages the slides), each as { filename, mime, dataB64 }, the same types and size limit as the tab; no files makes a text-only post — plus title, networks (${SOCIAL_NETWORKS.join(', ')}), optional captions per network, status (default draft), plannedFor (the post's date, YYYY-MM-DD) and, for reddit, the subreddit. Nothing is posted to the networks.`,
       auditClass: 'mutate',
       approvalRisk: 'internal',
       activity: (input: { title?: string }) => `Uploaded the social post “${input.title ?? 'untitled'}”`,
@@ -212,7 +213,7 @@ export function createBrandSocialTools(deps: BrandSocialToolDeps = {}): ToolDesc
       name: 'brand.social_media_remove',
       module: 'brand',
       summary:
-        "Take one file off an uploaded social media post (Brand › Social). A post keeps at least one file (replace it or delete the post instead). The bytes are freed only when no other post uses them.",
+        "Take one file off an uploaded social media post (Brand › Social); taking off the last one leaves a text-only post. The bytes are freed only when no other post uses them.",
       auditClass: 'mutate',
       approvalRisk: 'internal',
       activity: (_input: unknown, output?: SocialPost) => (output ? `Removed a file from the social post “${output.title}”` : 'Removed a file from a social post'),

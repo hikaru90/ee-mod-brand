@@ -16,6 +16,7 @@
     SOCIAL_NETWORKS,
     SOCIAL_STATUSES,
     SOCIAL_VIDEO_TYPES,
+    SUBREDDIT_MAX,
     type SocialNetwork,
     type SocialPost,
     type SocialPostStatus,
@@ -23,9 +24,11 @@
   import { brandShownError } from '../brand-errors'
 
   /**
-   * Upload a post that's already made: images (one, or a carousel) or one
-   * video, with its title, networks, status, planned day and a caption that
-   * starts out the same for every network (each can be edited afterwards).
+   * Upload a post that's already made: images (one, or a carousel), one
+   * video, one PDF — or no file at all (owner wish f841cf30: the image is
+   * optional) — with its title, networks, the subreddit for Reddit, status,
+   * date (planned or when it went out) and a caption that starts out the same
+   * for every network (each can be edited afterwards).
    */
   let {
     open = $bindable(false),
@@ -38,6 +41,7 @@
   let networks = $state<SocialNetwork[]>(['instagram'])
   let status = $state<SocialPostStatus>('ready')
   let plannedFor = $state('')
+  let subreddit = $state('')
   let caption = $state('')
   let busy = $state(false)
   let error = $state<ShownError | null>(null)
@@ -68,6 +72,7 @@
       form.set('title', title)
       form.set('status', status)
       if (plannedFor) form.set('plannedFor', plannedFor)
+      if (networks.includes('reddit') && subreddit.trim()) form.set('subreddit', subreddit.trim())
       for (const n of networks) {
         form.append('networks', n)
         if (caption.trim()) form.set(`caption_${n}`, caption.trim())
@@ -80,6 +85,7 @@
       title = ''
       caption = ''
       plannedFor = ''
+      subreddit = ''
     } catch (err) {
       error = brandShownError(err)
     } finally {
@@ -98,7 +104,9 @@
         </Dialog.Description>
       </Dialog.Header>
       <div class="flex flex-col gap-1.5">
-        <Label for="upload-files">{m.brand_social_files()}</Label>
+        <Label for="upload-files"
+          >{m.brand_social_files()} <span class="font-normal text-muted-foreground">{m.brand_social_optional()}</span></Label
+        >
         <input id="upload-files" type="file" multiple {accept} class="text-sm" onchange={pick} />
       </div>
       <div class="flex flex-col gap-1.5">
@@ -121,6 +129,12 @@
           {/each}
         </div>
       </div>
+      {#if networks.includes('reddit')}
+        <div class="flex flex-col gap-1.5">
+          <Label for="upload-subreddit">{m.brand_social_subreddit()}</Label>
+          <Input id="upload-subreddit" class="w-52" placeholder="r/…" maxlength={SUBREDDIT_MAX + 2} bind:value={subreddit} />
+        </div>
+      {/if}
       <div class="flex flex-col gap-1.5">
         <Label for="upload-caption"
           >{m.brand_social_caption()} <span class="font-normal text-muted-foreground"
@@ -151,7 +165,7 @@
           </div>
         </div>
         <div class="flex flex-col gap-1.5">
-          <Label for="upload-planned">{m.brand_social_planned_for()}</Label>
+          <Label for="upload-planned">{m.brand_social_date()}</Label>
           <Input id="upload-planned" type="date" class="w-44" bind:value={plannedFor} />
         </div>
       </div>
@@ -166,7 +180,7 @@
         <Button type="button" variant="ghost" onclick={() => (open = false)}>{m.brand_social_cancel()}</Button>
         <Button
           type="submit"
-          disabled={busy || files.length === 0 || networks.length === 0 || !title.trim()}
+          disabled={busy || networks.length === 0 || !title.trim()}
         >
           {busy ? m.brand_social_uploading() : m.brand_social_upload()}
         </Button>

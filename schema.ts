@@ -321,6 +321,8 @@ export const brandSocialPosts = pgTable(
       .default('draft')
       .notNull(),
     plannedFor: date('planned_for', { mode: 'string' }),
+    /** Reddit posts: the subreddit, without r/ (module migration 0001_social_reddit). */
+    subreddit: text('subreddit'),
     createdBy: text('created_by').notNull(),
     createdByKind: text('created_by_kind', { enum: ['user', 'agent'] }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),

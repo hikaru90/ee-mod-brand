@@ -20,7 +20,8 @@ describe('validateUploadFiles', () => {
     expect(() => validateUploadFiles([{ name: 'c.mp4', mime: 'video/mp4', bytes: bytes('x') }], 1000)).not.toThrow()
   })
   it('refuses nothing, unknown types, mixes, too many, empty and too large files', () => {
-    expect(() => validateUploadFiles([], 1000)).toThrow(/at least one/)
+    // No files is a text-only post (owner wish f841cf30: the image is optional).
+    expect(() => validateUploadFiles([], 1000)).not.toThrow()
     expect(() => validateUploadFiles([{ name: 'a.txt', mime: 'text/plain', bytes: bytes('x') }], 1000)).toThrow(/supported/)
     expect(() => validateUploadFiles([img('a.jpg'), { name: 'c.mp4', mime: 'video/mp4', bytes: bytes('x') }], 1000)).toThrow(/exactly one video/)
     expect(() => validateUploadFiles(Array.from({ length: 11 }, (_, i) => img(`${i}.jpg`)), 1000)).toThrow(/at most 10/)
@@ -105,15 +106,18 @@ describe('social media service', () => {
     expect(blobs.has(a.media[0].sha256)).toBe(true)
   })
 
-  it('media edits keep the post valid: one video or PDF alone, the last file stays, graphics have none', async () => {
+  it('media edits keep the post valid: one video or PDF alone, the last file may go (text-only), graphics have none', async () => {
     const posts = new InMemorySocialPostStore()
     const media = createSocialMediaService({ posts, blobs, maxUploadBytes: 1000 })
     const video = { name: 'v.mp4', mime: 'video/mp4', bytes: bytes('v') }
     const clip = await media.uploadPost(person, { title: 'V', networks: ['tiktok'] }, [video])
     await expect(media.addMedia(clip.id, [{ name: 'a.jpg', mime: 'image/jpeg', bytes: bytes('a') }])).rejects.toThrow(/exactly one video/)
-    await expect(media.removeMedia(clip.id, clip.media[0].id)).rejects.toThrow(/only file/)
     const swapped = await media.replaceMedia(clip.id, clip.media[0].id, { name: 'w.webm', mime: 'video/webm', bytes: bytes('w') })
     expect(swapped.media.map((m) => m.name)).toEqual(['w.webm'])
+    // Deleting the image/video (owner wish f841cf30): the post stays, with no files.
+    const bare = await media.removeMedia(clip.id, swapped.media[0].id)
+    expect(bare.media).toEqual([])
+    await expect(posts.get(clip.id)).resolves.toMatchObject({ media: [] })
     const g = await posts.createGraphic(
       { title: 'G', format: 'square', graphic: { headline: 'H', body: '', cta: '', mode: 'light' }, networks: ['x'] },
       person,
@@ -126,5 +130,14 @@ describe('social media service', () => {
     const media = createSocialMediaService({ posts, blobs, maxUploadBytes: 1000 })
     await expect(media.uploadPost(person, { title: 'X', networks: ['x'] }, [{ name: 'a.txt', mime: 'text/plain', bytes: bytes('t') }])).rejects.toThrow()
     await expect(posts.list()).resolves.toEqual([])
+  })
+})
+
+describe('a post without an image (owner wish f841cf30)', () => {
+  it('uploads a text-only Reddit post with its subreddit', async () => {
+    const posts = new InMemorySocialPostStore()
+    const media = createSocialMediaService({ posts, blobs, maxUploadBytes: 1000 })
+    const post = await media.uploadPost(person, { title: 'AMA', networks: ['reddit'], status: 'posted', plannedFor: '2026-12-01', subreddit: 'r/sveltejs' }, [])
+    expect(post).toMatchObject({ source: 'upload', media: [], networks: ['reddit'], subreddit: 'sveltejs', plannedFor: '2026-12-01' })
   })
 })

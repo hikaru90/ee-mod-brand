@@ -43,6 +43,7 @@ function contract(name: string, make: () => SocialPostStore, cleanup?: (ids: str
         captions: {},
         status: 'draft',
         plannedFor: null,
+        subreddit: null,
         media: [],
         createdBy: 'orchestrator',
         createdByKind: 'agent',
@@ -94,22 +95,35 @@ function contract(name: string, make: () => SocialPostStore, cleanup?: (ids: str
       await expect(store.update({ postId: post.id, format: 'square' })).rejects.toThrow(/no graphic or format/)
     })
 
-    it('lists by planned day (earliest first), same day newest first, undated last newest first; by status', async () => {
-      const make = async (title: string, plannedFor: string | null) => {
-        const p = await store.createGraphic({ ...graphic, title, plannedFor }, person)
+    it('lists newest first whatever the status: by date, else the creation day; same key newest-created first (owner wish 1d16e342)', async () => {
+      const make = async (title: string, plannedFor: string | null, status: 'draft' | 'ready' | 'posted') => {
+        const p = await store.createGraphic({ ...graphic, title, plannedFor, status }, person)
         ids.push(p.id)
-        return p.id
+        return p
       }
-      const undatedOld = await make('undated old', null)
-      const late = await make('late', '2031-03-02')
-      const early = await make('early', '2031-03-01')
-      const sameDayNewer = await make('same day newer', '2031-03-01')
-      const undatedNew = await make('undated new', null)
-      const mine = [undatedOld, late, early, sameDayNewer, undatedNew]
+      const postedOld = await make('posted old', '2020-01-01', 'posted')
+      const readyFuture = await make('ready future', '2099-03-02', 'ready')
+      const postedMid = await make('posted mid', '2024-06-01', 'posted')
+      const sameDayNewer = await make('same day newer', '2024-06-01', 'ready')
+      // No date: its order key is the day it was created (a definition: date ?? creation day).
+      const undated = await make('undated', null, 'draft')
+      const mine = [postedOld, readyFuture, postedMid, sameDayNewer, undated].map((p) => p.id)
       const order = (await store.list()).map((p) => p.id).filter((id) => mine.includes(id))
-      expect(order).toEqual([sameDayNewer, early, late, undatedNew, undatedOld])
+      const undatedDay = undated.createdAt.slice(0, 10)
+      const expected = [readyFuture, ...(undatedDay > '2024-06-01' ? [undated, sameDayNewer, postedMid] : [sameDayNewer, postedMid, undated]), postedOld]
+      expect(order).toEqual(expected.map((p) => p.id))
       const ready = await store.list({ status: 'ready' })
       expect(ready.every((p) => p.status === 'ready')).toBe(true)
+    })
+
+    it('keeps a subreddit only on a post that targets Reddit (owner wish f841cf30)', async () => {
+      const p = await store.createGraphic({ ...graphic, networks: ['reddit'], subreddit: 'r/design' }, person)
+      ids.push(p.id)
+      expect(p.subreddit).toBe('design')
+      await expect(store.createGraphic({ ...graphic, subreddit: 'design' }, person)).rejects.toThrow()
+      await expect(store.update({ postId: p.id, subreddit: 'web_design' })).resolves.toMatchObject({ subreddit: 'web_design' })
+      await expect(store.update({ postId: p.id, networks: ['linkedin'] })).resolves.toMatchObject({ subreddit: null })
+      await expect(store.update({ postId: p.id, subreddit: 'design' })).rejects.toThrow(/targets Reddit/)
     })
 
     it('removing a post returns its media and frees the bytes', async () => {
@@ -144,9 +158,10 @@ function contract(name: string, make: () => SocialPostStore, cleanup?: (ids: str
       expect(dropped.map((m) => m.id)).toEqual([one.id])
       await expect(store.get(post.id)).resolves.toMatchObject({ media: [{ id: two.id }, { name: 'three.jpg' }] })
       await expect(store.blobInUse(sha('1'))).resolves.toBe(false)
-      await expect(store.setMedia(post.id, [])).rejects.toThrow(/at least one file/)
       await expect(store.setMedia(post.id, [{ keep: one.id }])).rejects.toMatchObject({ code: 'not_found' })
       await expect(store.setMedia(post.id, [{ keep: two.id }, { keep: two.id }])).rejects.toThrow(/twice/)
+      // Every file may go: a text-only post (owner wish f841cf30).
+      await expect(store.setMedia(post.id, [])).resolves.toMatchObject({ post: { media: [] } })
       const g = await store.createGraphic(graphic, person)
       ids.push(g.id)
       await expect(store.setMedia(g.id, [{ add: { name: 'x.jpg', mime: 'image/jpeg', size: 1, sha256: sha('4') } }])).rejects.toThrow(/only uploaded posts/)

@@ -26,6 +26,7 @@ describe('brand social: library', () => {
       captions: { instagram: 'Soon on the feed' },
       status: 'draft',
       plannedFor: null,
+      subreddit: null,
       media: [],
       createdBy: 'orchestrator',
       createdByKind: 'agent',
@@ -134,17 +135,26 @@ describe('brand social: library', () => {
     })
   })
 
-  it('sorts by planned day after a save: undated last (owner wish 3b58af09)', async () => {
-    const a = post({ id: 'a', title: 'Alpha', plannedFor: '2027-01-10' })
-    const b = post({ id: 'b', title: 'Bravo', plannedFor: null })
+  it('sorts newest first under All, whatever the status, after a save (owner wish 1d16e342)', async () => {
+    const a = post({ id: 'a', title: 'Alpha', status: 'posted', plannedFor: '2027-01-10' })
+    const b = post({ id: 'b', title: 'Bravo', status: 'ready', plannedFor: null })
     const api = fakeApi({ update: vi.fn(async (id, patch) => post({ ...b, id, ...(patch as Partial<SocialPost>) })) })
     setup({ posts: [a, b], api, selected: 'b' })
-    await page.getByLabelText('Planned for').fill('2027-01-05')
+    await page.getByLabelText('Date').fill('2027-01-15')
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await expect.element(page.getByRole('status')).toHaveTextContent('Saved')
     const titles = [...document.querySelectorAll('[data-testid="social-posts"] > li')].map((li) => li.textContent ?? '')
     expect(titles[0]).toContain('Bravo')
     expect(titles[1]).toContain('Alpha')
+  })
+
+  it('colours the status dot: ready light green, posted dark green, draft yellow (owner wish d521224c)', async () => {
+    setup({ posts: [post({ status: 'draft' }), post({ status: 'ready' }), post({ status: 'posted' })] })
+    await expect.element(page.getByTestId('social-card').first()).toBeVisible()
+    const dots = Object.fromEntries(
+      [...document.querySelectorAll<HTMLElement>('[data-testid="social-status-dot"]')].map((d) => [d.dataset.status, getComputedStyle(d).backgroundColor]),
+    )
+    expect(dots).toEqual({ draft: 'rgb(201, 162, 39)', ready: 'rgb(124, 192, 143)', posted: 'rgb(46, 107, 67)' })
   })
 
   it('edits an uploaded post’s files: add, move, replace, remove (owner wish 61a2ab4a)', async () => {
@@ -164,9 +174,31 @@ describe('brand social: library', () => {
     await files.getByRole('listitem').nth(1).getByRole('button', { name: 'Remove' }).click()
     expect(api.removeMedia).toHaveBeenCalledWith('u', 'm1')
     await expect.element(files.getByRole('listitem').first()).toHaveTextContent('two.jpg')
-    // The last file can only be replaced, not removed.
-    expect(document.querySelectorAll('[data-testid="social-files"] li button')).toHaveLength(1)
+    // The last file can be removed too: the post stays, without an image (owner wish f841cf30).
     await expect.element(files.getByRole('button', { name: 'Replace' })).toBeVisible()
+    await files.getByRole('listitem').first().getByRole('button', { name: 'Remove' }).click()
+    expect(api.removeMedia).toHaveBeenLastCalledWith('u', 'm2')
+  })
+
+  it('uploads a Reddit post without an image, with its subreddit and Date (owner wish f841cf30)', async () => {
+    const upload = vi.fn(async (form: FormData) =>
+      post({ id: 'r', title: String(form.get('title')), source: 'upload', format: null, graphic: null, networks: ['reddit'], subreddit: 'selfhosted' }),
+    )
+    setup({ api: fakeApi({ upload }) })
+    await page.getByRole('button', { name: 'Upload a post' }).click()
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabelText('Title').fill('Launch thread')
+    await dialog.getByRole('button', { name: 'Instagram' }).click()
+    await dialog.getByRole('button', { name: 'Reddit' }).click()
+    await dialog.getByLabelText('Subreddit').fill('selfhosted')
+    await dialog.getByLabelText('Date').fill('2026-12-01')
+    await dialog.getByRole('button', { name: 'Upload', exact: true }).click()
+    expect(upload).toHaveBeenCalledOnce()
+    const form = upload.mock.calls[0][0]
+    expect(form.getAll('networks')).toEqual(['reddit'])
+    expect(form.get('subreddit')).toBe('selfhosted')
+    expect(form.get('plannedFor')).toBe('2026-12-01')
+    expect(form.getAll('files')).toEqual([])
   })
 
   it('suggest captions: three variants per network, one click puts it in the caption', async () => {

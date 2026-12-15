@@ -125,6 +125,13 @@ describe('brand social tools', () => {
     await expect(
       by['brand.social_post_upload'].handler(agentCtx, { title: 'x', networks: ['instagram'], files: [{ filename: 'a.png', mime: 'image/png', dataB64: 'no!' }] }),
     ).rejects.toThrow()
+    // No files: a text-only Reddit post with its subreddit (owner wish f841cf30).
+    const text = (await by['brand.social_post_upload'].handler(agentCtx, {
+      title: 'Launch thread',
+      networks: ['reddit'],
+      subreddit: 'r/selfhosted',
+    })) as { media: unknown[]; subreddit: string }
+    expect(text).toMatchObject({ media: [], subreddit: 'selfhosted' })
     await expect(by['brand.social_post_delete'].handler(agentCtx, { postId: post.id })).resolves.toEqual({ deleted: post.id })
     await expect(posts.get(post.id)).resolves.toBeNull()
     expect(stored.size).toBe(0)

@@ -17,6 +17,7 @@
     SOCIAL_VIDEO_TYPES,
     SOCIAL_NETWORK_LABELS,
     SOCIAL_NETWORKS,
+    SUBREDDIT_MAX,
     SOCIAL_STATUSES,
     socialFormat,
     type SocialCaptions,
@@ -74,6 +75,8 @@
   let status = $state<SocialPostStatus>(post.status)
   // svelte-ignore state_referenced_locally
   let plannedFor = $state(post.plannedFor ?? '')
+  // svelte-ignore state_referenced_locally
+  let subreddit = $state(post.subreddit ?? '')
   // svelte-ignore state_referenced_locally
   let format = $state<SocialFormatId>(post.format ?? 'square')
   // svelte-ignore state_referenced_locally
@@ -178,6 +181,7 @@
         captions: kept,
         status,
         plannedFor: plannedFor || null,
+        subreddit: networks.includes('reddit') && subreddit.trim() ? subreddit.trim() : null,
         ...(isGraphic ? { format, graphic } : {}),
       })
       saved = true
@@ -272,6 +276,13 @@
           > {m.brand_social_to_see_it()}
         </p>
       {/if}
+    {:else if post.media.length === 0}
+      <p
+        class="rounded-lg border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground"
+        data-testid="social-no-media"
+      >
+        {m.brand_social_no_media()}
+      </p>
     {:else if isVideo}
       <!-- The person’s own uploaded clip: its text is the post caption. -->
       <!-- svelte-ignore a11y_media_has_caption -->
@@ -335,14 +346,13 @@
             <Button size="sm" variant="outline" disabled={mediaBusy} onclick={() => startReplace(file.id)}
               >{m.brand_social_file_replace()}</Button
             >
-            {#if post.media.length > 1}
-              <Button
-                size="sm"
-                variant="ghost"
-                disabled={mediaBusy}
-                onclick={() => changeMedia(() => api.removeMedia(post.id, file.id))}>{m.brand_social_file_remove()}</Button
-              >
-            {/if}
+            <!-- Every file can go, the last one too: the post stays without an image (owner wish f841cf30). -->
+            <Button
+              size="sm"
+              variant="ghost"
+              disabled={mediaBusy}
+              onclick={() => changeMedia(() => api.removeMedia(post.id, file.id))}>{m.brand_social_file_remove()}</Button
+            >
           </li>
         {/each}
       </ul>
@@ -474,7 +484,7 @@
       </div>
     </div>
     <div class="flex flex-col gap-1.5">
-      <Label for="social-planned">{m.brand_social_planned_for()}</Label>
+      <Label for="social-planned">{m.brand_social_date()}</Label>
       <Input
         id="social-planned"
         type="date"
@@ -483,6 +493,19 @@
         oninput={() => (saved = false)}
       />
     </div>
+    {#if networks.includes('reddit')}
+      <div class="flex flex-col gap-1.5">
+        <Label for="social-subreddit">{m.brand_social_subreddit()}</Label>
+        <Input
+          id="social-subreddit"
+          class="w-52"
+          placeholder="r/…"
+          maxlength={SUBREDDIT_MAX + 2}
+          bind:value={subreddit}
+          oninput={() => (saved = false)}
+        />
+      </div>
+    {/if}
   </div>
 
   <div class="flex flex-col gap-4">

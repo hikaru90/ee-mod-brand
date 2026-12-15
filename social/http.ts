@@ -52,7 +52,7 @@ export async function parseMediaForm(form: FormData): Promise<{ files: UploadFil
   return { files, at }
 }
 
-/** The upload form: title, networks[], status, plannedFor, caption_<network>, and the files. */
+/** The upload form: title, networks[], status, plannedFor, subreddit, caption_<network>, and the files (none: a text-only post). */
 export async function parseUploadForm(form: FormData): Promise<{ fields: UploadPostFields; files: UploadFile[] }> {
   const str = (k: string) => {
     const v = form.get(k)
@@ -65,12 +65,14 @@ export async function parseUploadForm(form: FormData): Promise<{ fields: UploadP
     if (c) captions[n] = c
   }
   const planned = str('plannedFor')?.trim()
+  const subreddit = str('subreddit')?.trim()
   const fields = uploadPostFieldsSchema.parse({
     title: str('title') ?? '',
     networks,
     captions,
     status: str('status') || 'draft',
     plannedFor: planned ? planned : null,
+    subreddit: subreddit ? subreddit : null,
   })
   const files: UploadFile[] = []
   for (const v of form.getAll('files')) {

@@ -30,11 +30,11 @@ import {
 export type NewMedia = { name: string; mime: string; size: number; sha256: string }
 
 export type SocialPostStore = {
-  /** Ordered by planned day (earliest first, undated last; ties newest-created first): compareSocialPosts. */
+  /** Newest first by the post's date (date, or its creation day when it has none): compareSocialPosts. */
   list(filter?: { status?: SocialPostStatus }): Promise<SocialPost[]>
   get(postId: string): Promise<SocialPost | null>
   createGraphic(input: CreateGraphicPostInput, actor: SocialActor): Promise<SocialPost>
-  /** An uploaded post with its files in order (the first is the cover). */
+  /** An uploaded post with its files in order (the first is the cover); none is a text-only post. */
   createUpload(fields: UploadPostFields, media: readonly NewMedia[], actor: SocialActor): Promise<SocialPost>
   update(input: UpdatePostInput): Promise<SocialPost>
   /** Removes the post and its media rows; returns the media it had (the caller frees unreferenced bytes). */
@@ -71,6 +71,10 @@ function patched(post: SocialPost, input: ReturnType<typeof updatePostInputSchem
     throw new SocialPostError('invalid', 'An uploaded post has no graphic or format to change; its files stay as uploaded.')
   }
   const networks = input.networks ?? post.networks
+  const subreddit = input.subreddit === undefined ? post.subreddit : input.subreddit
+  if (input.subreddit && !networks.includes('reddit')) {
+    throw new SocialPostError('invalid', 'A subreddit belongs to a post that targets Reddit.')
+  }
   if (input.captions) {
     const stray = Object.keys(input.captions).filter((n) => !networks.includes(n as SocialNetwork))
     if (stray.length) throw new SocialPostError('invalid', `Captions for networks the post does not target: ${stray.join(', ')}.`)
@@ -84,14 +88,15 @@ function patched(post: SocialPost, input: ReturnType<typeof updatePostInputSchem
     ...(input.plannedFor === undefined ? {} : { plannedFor: input.plannedFor }),
     networks,
     captions: keepTargeted(input.captions ?? post.captions, networks),
+    // Like a caption, the subreddit goes with Reddit when it is taken off the post.
+    subreddit: networks.includes('reddit') ? subreddit : null,
     updatedAt: now,
   }
 }
 
-/** The guards both stores share for setMedia: an uploaded post, at least one file, kept ids belong to it, no id twice. */
+/** The guards both stores share for setMedia: an uploaded post, kept ids belong to it, no id twice. No files is allowed (owner wish f841cf30: a post without an image). */
 function checkSlots(post: SocialPost, slots: readonly MediaSlot[]): void {
   if (post.source !== 'upload') throw new SocialPostError('invalid', 'A branded graphic has no uploaded files; only uploaded posts take media.')
-  if (slots.length === 0) throw new SocialPostError('invalid', 'An uploaded post keeps at least one file; delete the post instead.')
   const seen = new Set<string>()
   for (const s of slots) {
     if (!('keep' in s)) continue
@@ -99,10 +104,6 @@ function checkSlots(post: SocialPost, slots: readonly MediaSlot[]): void {
     if (seen.has(s.keep)) throw new SocialPostError('invalid', `File ${s.keep} is listed twice.`)
     seen.add(s.keep)
   }
-}
-
-function validateMedia(media: readonly NewMedia[]): void {
-  if (media.length === 0) throw new SocialPostError('invalid', 'An uploaded post needs at least one file.')
 }
 
 export class InMemorySocialPostStore implements SocialPostStore {
@@ -140,6 +141,7 @@ export class InMemorySocialPostStore implements SocialPostStore {
       captions: parsed.captions,
       status: parsed.status,
       plannedFor: parsed.plannedFor,
+      subreddit: parsed.subreddit,
       media: [],
       ...actorColumns(actor),
       createdAt: now,
@@ -151,7 +153,6 @@ export class InMemorySocialPostStore implements SocialPostStore {
 
   async createUpload(fields: UploadPostFields, media: readonly NewMedia[], actor: SocialActor): Promise<SocialPost> {
     const parsed = uploadPostFieldsSchema.parse(fields)
-    validateMedia(media)
     const now = this.now()
     const id = randomUUID()
     const post: SocialPost = {
@@ -164,6 +165,7 @@ export class InMemorySocialPostStore implements SocialPostStore {
       captions: parsed.captions,
       status: parsed.status,
       plannedFor: parsed.plannedFor,
+      subreddit: parsed.subreddit,
       media: media.map((m, position) => ({ id: randomUUID(), postId: id, position, ...m })),
       ...actorColumns(actor),
       createdAt: now,
@@ -233,6 +235,7 @@ function toPost(row: PostRow, media: MediaRow[]): SocialPost {
     captions: row.captions as SocialCaptions,
     status: row.status,
     plannedFor: row.plannedFor,
+    subreddit: row.subreddit,
     media: media.filter((m) => m.postId === row.id).sort((a, b) => a.position - b.position).map(toMedia),
     createdBy: row.createdBy,
     createdByKind: row.createdByKind,
@@ -263,7 +266,7 @@ export class DbSocialPostStore implements SocialPostStore {
     const database = await resolveDb(this.db)
     const base = database.select().from(brandSocialPosts)
     const rows = await (filter.status === undefined ? base : base.where(eq(brandSocialPosts.status, filter.status))).orderBy(
-      sql`${brandSocialPosts.plannedFor} asc nulls last`,
+      sql`coalesce(${brandSocialPosts.plannedFor}, (${brandSocialPosts.createdAt} at time zone 'UTC')::date) desc`,
       desc(brandSocialPosts.createdAt),
     )
     return this.withMedia(rows)
@@ -290,6 +293,7 @@ export class DbSocialPostStore implements SocialPostStore {
         captions: parsed.captions,
         status: parsed.status,
         plannedFor: parsed.plannedFor,
+        subreddit: parsed.subreddit,
         ...actorColumns(actor),
       })
       .returning()
@@ -299,7 +303,6 @@ export class DbSocialPostStore implements SocialPostStore {
 
   async createUpload(fields: UploadPostFields, media: readonly NewMedia[], actor: SocialActor): Promise<SocialPost> {
     const parsed = uploadPostFieldsSchema.parse(fields)
-    validateMedia(media)
     const database = await resolveDb(this.db)
     return database.transaction(async (tx) => {
       const rows = await tx
@@ -313,15 +316,19 @@ export class DbSocialPostStore implements SocialPostStore {
           captions: parsed.captions,
           status: parsed.status,
           plannedFor: parsed.plannedFor,
+          subreddit: parsed.subreddit,
           ...actorColumns(actor),
         })
         .returning()
       const post = rows[0]
       if (!post) throw new Error('brand social post insert returned no row')
-      const mediaRows = await tx
-        .insert(brandSocialMedia)
-        .values(media.map((m, position) => ({ postId: post.id, position, ...m })))
-        .returning()
+      // A text-only post (no files) inserts no media rows.
+      const mediaRows = media.length
+        ? await tx
+            .insert(brandSocialMedia)
+            .values(media.map((m, position) => ({ postId: post.id, position, ...m })))
+            .returning()
+        : []
       return toPost(post, mediaRows)
     })
   }
@@ -341,6 +348,7 @@ export class DbSocialPostStore implements SocialPostStore {
         captions: next.captions,
         status: next.status,
         plannedFor: next.plannedFor,
+        subreddit: next.subreddit,
         updatedAt: new Date(next.updatedAt),
       })
       .where(eq(brandSocialPosts.id, parsed.postId))

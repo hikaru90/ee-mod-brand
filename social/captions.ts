@@ -49,7 +49,7 @@ function describePost(post: SocialPost) {
     return { kind: `branded graphic, ${f.label} (${f.ratio})`, copy_on_the_graphic: post.graphic }
   }
   const videos = post.media.filter((m) => m.mime.startsWith('video/')).length
-  const kind = videos > 0 ? 'video' : post.media.length > 1 ? `carousel of ${post.media.length} images` : 'single image'
+  const kind = post.media.length === 0 ? 'text only (no image or video)' : videos > 0 ? 'video' : post.media.length > 1 ? `carousel of ${post.media.length} images` : 'single image'
   return { kind, files: post.media.map((m) => m.name) }
 }
 

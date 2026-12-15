@@ -37,8 +37,8 @@ const DOCUMENTS: readonly string[] = SOCIAL_DOCUMENT_TYPES
 /** Every PDF starts with these bytes; a file that only claims the type is refused. */
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d] // %PDF-
 
+/** An uploaded post's files: none is fine (a text-only post, owner wish f841cf30 — the image is optional). */
 export function validateUploadFiles(files: readonly UploadFile[], maxBytes: number): void {
-  if (files.length === 0) throw new SocialPostError('invalid', 'Add at least one image or a video.')
   validateEachFile(files, maxBytes)
   validateComposition(files.map((f) => f.mime))
 }
@@ -137,7 +137,7 @@ export function createSocialMediaService(deps: { posts: SocialPostStore; blobs: 
     async removeMedia(postId, mediaId) {
       const post = await current(postId)
       mediaOf(post, mediaId)
-      if (post.media.length === 1) throw new SocialPostError('invalid', 'This is the post’s only file: replace it, or delete the post.')
+      // Taking off the last file leaves a text-only post (owner wish f841cf30: the image is deletable).
       return apply(postId, post.media.filter((m) => m.id !== mediaId).map((m) => ({ keep: m.id })))
     },
     async reorderMedia(postId, mediaIds) {
