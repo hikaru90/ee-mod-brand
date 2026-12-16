@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { resolve } from 'eigen-sdk/official/ui'
+  import { replaceState, resolve } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
   import { Button } from 'eigen-sdk/official/ui'
   import type { ShownError } from 'eigen-sdk/official/ui'
@@ -61,6 +61,22 @@
   let selectedId = $state<string | null>(
     initialSelected && initialPosts.some((p) => p.id === initialSelected) ? initialSelected : null,
   )
+  /** A shared link (?post=<id>) to a post that is gone (deleted, or a wrong link): said, not silently ignored. */
+  // svelte-ignore state_referenced_locally
+  let linkMissing = $state(initialSelected !== null && !initialPosts.some((p) => p.id === initialSelected))
+
+  /**
+   * Picks a post (or none) and keeps the address on it (?post=<id>), so the page's URL is the
+   * post's link: reload, back/forward and a link sent to a coworker all open the same post.
+   */
+  function select(id: string | null) {
+    selectedId = id
+    linkMissing = false
+    const url = new URL(window.location.href)
+    if (id) url.searchParams.set('post', id)
+    else url.searchParams.delete('post')
+    replaceState(url, {})
+  }
   let filter = $state<SocialPostStatus | 'all'>('all')
   let uploadOpen = $state(false)
   let error = $state<ShownError | null>(null)
@@ -92,7 +108,7 @@
         networks: ['instagram', 'linkedin'],
       })
       replace(post)
-      selectedId = post.id
+      select(post.id)
       filter = 'all'
     } catch (err) {
       error = brandShownError(err)
@@ -145,6 +161,12 @@
     />
   {/if}
 
+  {#if linkMissing}
+    <p class="text-sm text-muted-foreground" role="status" data-testid="social-link-missing">
+      {m.brand_social_link_missing()}
+    </p>
+  {/if}
+
   <div class="flex flex-wrap gap-1" role="group" aria-label={m.brand_social_status()}>
     <Button
       size="sm"
@@ -193,7 +215,7 @@
               )}
               aria-pressed={post.id === selectedId}
               data-testid="social-card"
-              onclick={() => (selectedId = post.id === selectedId ? null : post.id)}
+              onclick={() => select(post.id === selectedId ? null : post.id)}
             >
               <div
                 class="flex aspect-square w-full items-center justify-center overflow-hidden rounded-md bg-muted/40"
@@ -276,7 +298,7 @@
             onSaved={replace}
             onDeleted={(id) => {
               posts = posts.filter((p) => p.id !== id)
-              selectedId = null
+              select(null)
             }}
           />
         {/key}
@@ -290,7 +312,7 @@
   {api}
   onUploaded={(post) => {
     replace(post)
-    selectedId = post.id
+    select(post.id)
     filter = 'all'
   }}
 />

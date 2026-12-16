@@ -218,6 +218,18 @@
     }, 1500)
   }
 
+  /** This post's own link (Brand › Social with ?post=<id>), to send to a coworker; brand.social_post_get gives the same href. */
+  let linkCopied = $state(false)
+  async function copyLink() {
+    const url = new URL(window.location.href)
+    url.search = ''
+    url.hash = ''
+    url.searchParams.set('post', post.id)
+    await navigator.clipboard.writeText(url.toString())
+    linkCopied = true
+    setTimeout(() => (linkCopied = false), 1500)
+  }
+
   async function downloadGraphic() {
     error = null
     try {
@@ -621,6 +633,9 @@
       >{saving ? m.brand_social_saving() : m.brand_social_save()}</Button
     >
     {#if saved}<span class="text-sm text-muted-foreground" role="status">{m.brand_social_saved()}</span>{/if}
+    <Button variant="outline" size="sm" onclick={copyLink} data-testid="social-copy-link"
+      >{linkCopied ? m.brand_social_link_copied() : m.brand_social_copy_link()}</Button
+    >
     <span class="flex-1"></span>
     {#if confirmDelete}
       <span class="text-sm text-muted-foreground"

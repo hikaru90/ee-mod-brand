@@ -310,4 +310,21 @@ describe('brand social: library', () => {
     const bitmap = await createImageBitmap(blob)
     expect([bitmap.width, bitmap.height]).toEqual([1080, 1080])
   })
+
+  it('every post (drafts too) has its own link: Copy link copies Brand › Social with ?post=<id>', async () => {
+    const p = post({ id: 'draft-1' })
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined)
+    setup({ posts: [p], selected: p.id })
+    await page.getByTestId('social-copy-link').click()
+    await expect.element(page.getByTestId('social-copy-link')).toHaveTextContent('Link copied')
+    const copied = new URL(writeText.mock.calls[0]![0])
+    expect(copied.searchParams.get('post')).toBe('draft-1')
+    writeText.mockRestore()
+  })
+
+  it('a link to a post that is gone says so instead of opening nothing silently', async () => {
+    setup({ posts: [post()], selected: 'deleted-post' })
+    await expect.element(page.getByTestId('social-link-missing')).toBeVisible()
+    await expect.element(page.getByTestId('social-editor')).not.toBeInTheDocument()
+  })
 })
