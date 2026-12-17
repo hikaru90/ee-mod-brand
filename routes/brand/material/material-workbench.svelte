@@ -48,6 +48,29 @@
     save?: (blob: Blob, filename: string) => void
   } = $props()
 
+  /** Kind and size names in the current locale (the catalog's labels stay the tools' English). */
+  const KIND_LABEL: Record<MaterialKind, () => string> = {
+    flyer: m.brand_material_kind_flyer,
+    banner: m.brand_material_kind_banner,
+    poster: m.brand_material_kind_poster,
+    merch: m.brand_material_kind_merch,
+  }
+  const FORMAT_LABEL: Record<string, () => string> = {
+    'flyer-a5': m.brand_material_format_flyer_a5,
+    'banner-social': m.brand_material_format_banner_social,
+    'banner-rollup': m.brand_material_format_banner_rollup,
+    'poster-a1': m.brand_material_format_poster_a1,
+    'poster-a2': m.brand_material_format_poster_a2,
+    'merch-shirt': m.brand_material_format_merch_shirt,
+    'merch-mug': m.brand_material_format_merch_mug,
+    'merch-tote': m.brand_material_format_merch_tote,
+  }
+  const formatLabel = (id: string): string => {
+    const label = FORMAT_LABEL[id]
+    if (!label) throw new Error(`material format without a translated name: ${id}`)
+    return label()
+  }
+
   let kind = $state<MaterialKind>('flyer')
   let formatId = $state(formatsOf('flyer')[0].id)
   let mode = $state<'light' | 'dark'>('light')
@@ -122,7 +145,7 @@
           aria-pressed={kind === k.id}
           onclick={() => chooseKind(k.id)}
         >
-          {k.label}
+          {KIND_LABEL[k.id]()}
         </Button>
       </li>
     {/each}
@@ -139,13 +162,13 @@
               aria-pressed={format.id === f.id}
               onclick={() => (formatId = f.id)}
             >
-              {f.label}
+              {formatLabel(f.id)}
             </Button>
           {/each}
         </div>
       {/if}
       <p class="text-sm text-muted-foreground" data-testid="material-size">
-        {format.label} · {sizeLabel(format)}
+        {formatLabel(format.id)} · {sizeLabel(format)}
       </p>
 
       <div class="flex flex-col gap-2 rounded-md border border-border p-3">

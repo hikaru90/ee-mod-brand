@@ -65,11 +65,11 @@
   >
     <span class="nav-brand">{brandName}</span>
     <nav class="nav-links" aria-label={m.brand_specimen_links()}>
-      <a href="#product" onclick={(e) => e.preventDefault()}>Product</a>
-      <a href="#pricing" onclick={(e) => e.preventDefault()}>Pricing</a>
-      <a href="#about" onclick={(e) => e.preventDefault()}>About</a>
+      <a href="#product" onclick={(e) => e.preventDefault()}>{m.brand_sample_product()}</a>
+      <a href="#pricing" onclick={(e) => e.preventDefault()}>{m.brand_sample_pricing()}</a>
+      <a href="#about" onclick={(e) => e.preventDefault()}>{m.brand_sample_about()}</a>
     </nav>
-    <button type="button" class="nav-cta">Get started</button>
+    <button type="button" class="nav-cta">{m.brand_specimen_get_started()}</button>
   </header>
 
   <main>
@@ -84,14 +84,13 @@
       onclick={() => onsectionclick?.('hero')}
       onkeydown={keyActivate('hero')}
     >
-      <h1>Design once. Apply everywhere.</h1>
+      <h1>{m.brand_specimen_hero_title()}</h1>
       <p class="hero-sub">
-        Every surface below is styled by your draft's tokens — colors, type, radius, spacing,
-        shadows.
+        {m.brand_specimen_hero_body()}
       </p>
       <div class="hero-actions">
-        <button type="button" class="hero-primary">Primary action</button>
-        <button type="button" class="hero-secondary">Secondary</button>
+        <button type="button" class="hero-primary">{m.brand_sample_primary_action()}</button>
+        <button type="button" class="hero-secondary">{m.brand_editor_font_secondary()}</button>
       </div>
     </section>
 
@@ -108,21 +107,21 @@
     >
       <article class="card">
         <span class="card-dot" aria-hidden="true"></span>
-        <h2>Fast setup</h2>
-        <p>Body copy set in the specimen sans with a muted supporting line below.</p>
-        <a class="card-link" href="#more" onclick={(e) => e.preventDefault()}>Learn more</a>
+        <h2>{m.brand_specimen_card_setup()}</h2>
+        <p>{m.brand_specimen_card_setup_body()}</p>
+        <a class="card-link" href="#more" onclick={(e) => e.preventDefault()}>{m.brand_specimen_learn_more()}</a>
       </article>
       <article class="card">
         <span class="card-dot" aria-hidden="true"></span>
-        <h2>Own your data</h2>
-        <p>Cards pick up surface, border, radius and shadow tokens from the draft.</p>
-        <a class="card-link" href="#more" onclick={(e) => e.preventDefault()}>Learn more</a>
+        <h2>{m.brand_specimen_card_data()}</h2>
+        <p>{m.brand_specimen_card_data_body()}</p>
+        <a class="card-link" href="#more" onclick={(e) => e.preventDefault()}>{m.brand_specimen_learn_more()}</a>
       </article>
       <article class="card">
         <span class="card-dot" aria-hidden="true"></span>
-        <h2>Composable</h2>
-        <p>Muted text shows the hierarchy between foreground and supporting copy.</p>
-        <a class="card-link" href="#more" onclick={(e) => e.preventDefault()}>Learn more</a>
+        <h2>{m.brand_specimen_card_composable()}</h2>
+        <p>{m.brand_specimen_card_composable_body()}</p>
+        <a class="card-link" href="#more" onclick={(e) => e.preventDefault()}>{m.brand_specimen_learn_more()}</a>
       </article>
     </section>
 
@@ -140,19 +139,19 @@
       >
         <form onsubmit={(e) => e.preventDefault()}>
           <label class="form-label" for={`${uid}-name`}>
-            Name
-            <span class="form-required">required</span>
+            {m.brand_specimen_name()}
+            <span class="form-required">{m.brand_specimen_required()}</span>
           </label>
-          <input id={`${uid}-name`} type="text" placeholder="Text input" />
-          <label class="form-label" for={`${uid}-topic`}>Topic</label>
+          <input id={`${uid}-name`} type="text" placeholder={m.brand_sample_text_input()} />
+          <label class="form-label" for={`${uid}-topic`}>{m.brand_specimen_topic()}</label>
           <select id={`${uid}-topic`}>
-            <option>Design systems</option>
-            <option>Brand tokens</option>
+            <option>{m.brand_specimen_topic_design_systems()}</option>
+            <option>{m.brand_specimen_topic_brand_tokens()}</option>
           </select>
-          <label class="form-label" for={`${uid}-notes`}>Notes</label>
-          <textarea id={`${uid}-notes`} rows="3" placeholder="Textarea"></textarea>
-          <button type="submit" class="form-submit">Submit</button>
-          <p class="form-hint">We reply within two working days.</p>
+          <label class="form-label" for={`${uid}-notes`}>{m.brand_specimen_notes()}</label>
+          <textarea id={`${uid}-notes`} rows="3" placeholder={m.brand_specimen_textarea()}></textarea>
+          <button type="submit" class="form-submit">{m.brand_specimen_submit()}</button>
+          <p class="form-hint">{m.brand_specimen_reply_hint()}</p>
         </form>
       </section>
 
@@ -168,14 +167,14 @@
         onkeydown={keyActivate('pricing')}
       >
         <article class="pricing-card">
-          <span class="pricing-badge">Most popular</span>
-          <p class="pricing-price">$29 <span class="pricing-per">/ month</span></p>
+          <span class="pricing-badge">{m.brand_specimen_most_popular()}</span>
+          <p class="pricing-price">{m.brand_specimen_price()} <span class="pricing-per">{m.brand_specimen_per_month()}</span></p>
           <ul>
-            <li>Unlimited drafts</li>
-            <li>Approval-gated publish</li>
-            <li>Audit trail</li>
+            <li>{m.brand_specimen_unlimited_drafts()}</li>
+            <li>{m.brand_specimen_approval_publish()}</li>
+            <li>{m.brand_specimen_audit_trail()}</li>
           </ul>
-          <button type="button" class="pricing-cta">Choose plan</button>
+          <button type="button" class="pricing-cta">{m.brand_specimen_choose_plan()}</button>
         </article>
       </section>
     </div>
@@ -193,11 +192,11 @@
     onkeydown={keyActivate('footer')}
   >
     <div class="footer-cols">
-      <span>Product</span>
-      <span>Company</span>
-      <span>Legal</span>
+      <span>{m.brand_sample_product()}</span>
+      <span>{m.brand_sample_company()}</span>
+      <span>{m.brand_specimen_legal()}</span>
     </div>
-    <p class="footer-legal">© 2026 — specimen footer strip</p>
+    <p class="footer-legal">{m.brand_specimen_footer_legal()}</p>
   </footer>
 </div>
 

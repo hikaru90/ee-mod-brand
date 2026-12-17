@@ -28,6 +28,7 @@
     SYSTEM_SCOPE_ATTR,
     TYPE_SCALE,
     systemScopeCss,
+    type TypeStep,
   } from '../../../system/component-set'
 
   let { data }: { data: PageProps<typeof load>['data'] } = $props()
@@ -47,10 +48,32 @@
   } as const
 
   const rows = [
-    { name: 'Website', owner: 'Ada', status: 'Live' },
-    { name: 'Billing', owner: 'Grace', status: 'Draft' },
-    { name: 'Support inbox', owner: 'Linus', status: 'Live' },
+    { name: m.brand_system_row_website, owner: 'Ada', live: true },
+    { name: m.brand_system_row_billing, owner: 'Grace', live: false },
+    { name: m.brand_system_row_support, owner: 'Linus', live: true },
   ]
+
+  /** Sample names in the current locale. */
+  const VARIANT_LABEL: Record<(typeof BUTTON_VARIANTS)[number], () => string> = {
+    default: m.brand_editor_font_primary,
+    secondary: m.brand_editor_font_secondary,
+    outline: m.brand_system_variant_outline,
+    ghost: m.brand_system_variant_ghost,
+    destructive: m.brand_system_variant_destructive,
+  }
+  const TYPE_LABEL: Record<TypeStep['id'], () => string> = {
+    display: m.brand_editor_font_display,
+    h1: () => m.brand_system_type_heading({ n: 1 }),
+    h2: () => m.brand_system_type_heading({ n: 2 }),
+    h3: () => m.brand_system_type_heading({ n: 3 }),
+    h4: () => m.brand_system_type_heading({ n: 4 }),
+    body: m.brand_system_type_body,
+    small: m.brand_system_type_small,
+    mono: m.brand_editor_font_mono,
+  }
+  /** The mono step's sample is code, the same in every language. */
+  const MONO_SAMPLE = 'const brand = tokens.active()'
+  const radiusToken = (r: string) => `radius-${r}`
 
   const section = 'flex flex-col gap-4 border-t border-border py-8'
   const sectionTitle = 'text-xs font-medium tracking-wide text-muted-foreground uppercase'
@@ -132,17 +155,17 @@
         >
           <div class="flex items-center gap-1">
             <span class="mr-3 font-display text-lg">{style.name}</span>
-            <Button size="sm" variant="secondary" aria-current="page">Overview</Button>
-            <Button size="sm" variant="ghost">Projects</Button>
-            <Button size="sm" variant="ghost">Team</Button>
+            <Button size="sm" variant="secondary" aria-current="page">{m.brand_system_sample_overview()}</Button>
+            <Button size="sm" variant="ghost">{m.brand_system_sample_projects()}</Button>
+            <Button size="sm" variant="ghost">{m.brand_system_sample_team()}</Button>
           </div>
           <Breadcrumb.Root>
             <Breadcrumb.List>
               <Breadcrumb.Item
-                ><Breadcrumb.Link href="#nav">Company</Breadcrumb.Link></Breadcrumb.Item
+                ><Breadcrumb.Link href="#nav">{m.brand_sample_company()}</Breadcrumb.Link></Breadcrumb.Item
               >
               <Breadcrumb.Separator />
-              <Breadcrumb.Item><Breadcrumb.Page>Brand</Breadcrumb.Page></Breadcrumb.Item>
+              <Breadcrumb.Item><Breadcrumb.Page>{m.nav_company_brand()}</Breadcrumb.Page></Breadcrumb.Item>
             </Breadcrumb.List>
           </Breadcrumb.Root>
         </nav>
@@ -154,13 +177,13 @@
         <div class="flex flex-col gap-3">
           {#each TYPE_SCALE as step (step.id)}
             <div class="grid grid-cols-[5.5rem_1fr] items-baseline gap-4">
-              <span class="font-mono text-xs text-muted-foreground">{step.label}</span>
+              <span class="font-mono text-xs text-muted-foreground">{TYPE_LABEL[step.id]()}</span>
               <svelte:element
                 this={step.tag}
                 class={cn(fontClass[step.font], step.className, 'min-w-0')}
                 data-type-step={step.id}
               >
-                {step.id === 'mono' ? 'const brand = tokens.active()' : 'The quick brown fox jumps'}
+                {step.id === 'mono' ? MONO_SAMPLE : m.brand_system_type_sample()}
               </svelte:element>
             </div>
           {/each}
@@ -173,16 +196,16 @@
         <div class="flex flex-wrap items-center gap-2">
           {#each BUTTON_VARIANTS as variant (variant)}
             <Button {variant} data-variant={variant}>
-              {variant === 'default' ? 'Primary' : variant[0].toUpperCase() + variant.slice(1)}
+              {VARIANT_LABEL[variant]()}
             </Button>
           {/each}
         </div>
         <div class="flex flex-wrap items-center gap-2">
           {#each BUTTON_SIZES as size (size)}
-            <Button {size} variant="outline">Size {size}</Button>
+            <Button {size} variant="outline">{m.brand_system_size({ size })}</Button>
           {/each}
-          <Button disabled data-variant="disabled">Disabled</Button>
-          <Button variant="outline" disabled>Disabled outline</Button>
+          <Button disabled data-variant="disabled">{m.brand_system_disabled()}</Button>
+          <Button variant="outline" disabled>{m.brand_system_disabled_outline()}</Button>
         </div>
       </section>
 
@@ -191,38 +214,38 @@
         <h2 class={sectionTitle}>{m.brand_system_section_forms()}</h2>
         <div class="grid gap-6 sm:grid-cols-2">
           <div class="flex flex-col gap-2">
-            <Label for="sys-name">Company name</Label>
-            <Input id="sys-name" placeholder="Kindred Digital Labs" />
-            <Label for="sys-disabled">Disabled</Label>
-            <Input id="sys-disabled" value="Read only" disabled />
+            <Label for="sys-name">{m.brand_system_company_name()}</Label>
+            <Input id="sys-name" placeholder={m.brand_system_company_placeholder()} />
+            <Label for="sys-disabled">{m.brand_system_disabled()}</Label>
+            <Input id="sys-disabled" value={m.brand_system_read_only()} disabled />
           </div>
           <div class="flex flex-col gap-2">
-            <Label for="sys-note">Note</Label>
-            <Textarea id="sys-note" placeholder="What should the team know?" rows={3} />
+            <Label for="sys-note">{m.brand_system_note()}</Label>
+            <Textarea id="sys-note" placeholder={m.brand_system_note_placeholder()} rows={3} />
           </div>
           <div class="flex flex-col gap-2">
-            <Label>Plan</Label>
+            <Label>{m.brand_system_plan()}</Label>
             <Select.Root type="single" value="team">
-              <Select.Trigger class="w-full">Team</Select.Trigger>
+              <Select.Trigger class="w-full">{m.brand_system_sample_team()}</Select.Trigger>
               <Select.Content>
-                <Select.Item value="solo">Solo</Select.Item>
-                <Select.Item value="team">Team</Select.Item>
-                <Select.Item value="company">Company</Select.Item>
+                <Select.Item value="solo">{m.brand_system_plan_solo()}</Select.Item>
+                <Select.Item value="team">{m.brand_system_sample_team()}</Select.Item>
+                <Select.Item value="company">{m.brand_sample_company()}</Select.Item>
               </Select.Content>
             </Select.Root>
           </div>
           <div class="flex flex-col justify-end gap-3">
             <div class="flex items-center gap-2">
               <Checkbox id="sys-check" checked />
-              <Label for="sys-check">Send the weekly summary</Label>
+              <Label for="sys-check">{m.brand_system_weekly_summary()}</Label>
             </div>
             <div class="flex items-center gap-2">
               <Checkbox id="sys-check-off" />
-              <Label for="sys-check-off">Share with guests</Label>
+              <Label for="sys-check-off">{m.brand_system_share_guests()}</Label>
             </div>
             <div class="flex items-center gap-2">
               <Switch id="sys-switch" checked />
-              <Label for="sys-switch">Notifications</Label>
+              <Label for="sys-switch">{m.brand_system_notifications()}</Label>
             </div>
           </div>
         </div>
@@ -234,29 +257,29 @@
         <div class="grid gap-6 sm:grid-cols-2">
           <Card.Root>
             <Card.Header>
-              <Card.Title>Quarterly review</Card.Title>
-              <Card.Description>Three projects need a decision this week.</Card.Description>
+              <Card.Title>{m.brand_system_card_title()}</Card.Title>
+              <Card.Description>{m.brand_system_card_body()}</Card.Description>
             </Card.Header>
             <Card.Content class="flex flex-wrap gap-2">
-              <Badge>Primary</Badge>
-              <Badge variant="secondary">Secondary</Badge>
-              <Badge variant="outline">Outline</Badge>
-              <Badge variant="destructive">Destructive</Badge>
+              <Badge>{m.brand_editor_font_primary()}</Badge>
+              <Badge variant="secondary">{m.brand_editor_font_secondary()}</Badge>
+              <Badge variant="outline">{m.brand_system_variant_outline()}</Badge>
+              <Badge variant="destructive">{m.brand_system_variant_destructive()}</Badge>
             </Card.Content>
             <Card.Footer class="gap-2">
-              <Button size="sm">Open</Button>
-              <Button size="sm" variant="ghost">Later</Button>
+              <Button size="sm">{m.brand_system_open()}</Button>
+              <Button size="sm" variant="ghost">{m.brand_system_later()}</Button>
             </Card.Footer>
           </Card.Root>
           <div class="flex flex-col gap-3">
             <Alert.Root>
-              <Alert.Title>Style applied</Alert.Title>
-              <Alert.Description>Every surface now uses the brand's tokens.</Alert.Description>
+              <Alert.Title>{m.brand_system_alert_title()}</Alert.Title>
+              <Alert.Description>{m.brand_system_alert_body()}</Alert.Description>
             </Alert.Root>
             <Alert.Root variant="destructive">
-              <Alert.Title>Payment failed</Alert.Title>
+              <Alert.Title>{m.brand_system_error_title()}</Alert.Title>
               <Alert.Description
-                >Update the card on file to keep the workspace running.</Alert.Description
+                >{m.brand_system_error_body()}</Alert.Description
               >
             </Alert.Root>
           </div>
@@ -269,18 +292,18 @@
         <div class="grid gap-6 sm:grid-cols-2">
           <Tabs.Root value="overview">
             <Tabs.List>
-              <Tabs.Trigger value="overview">Overview</Tabs.Trigger>
-              <Tabs.Trigger value="activity">Activity</Tabs.Trigger>
-              <Tabs.Trigger value="settings">Settings</Tabs.Trigger>
+              <Tabs.Trigger value="overview">{m.brand_system_sample_overview()}</Tabs.Trigger>
+              <Tabs.Trigger value="activity">{m.brand_system_tab_activity()}</Tabs.Trigger>
+              <Tabs.Trigger value="settings">{m.brand_system_tab_settings()}</Tabs.Trigger>
             </Tabs.List>
             <Tabs.Content value="overview" class="pt-3 text-sm text-muted-foreground">
-              Overview content sits on the page background.
+              {m.brand_system_tab_overview_body()}
             </Tabs.Content>
             <Tabs.Content value="activity" class="pt-3 text-sm text-muted-foreground">
-              Recent activity.
+              {m.brand_system_tab_activity_body()}
             </Tabs.Content>
             <Tabs.Content value="settings" class="pt-3 text-sm text-muted-foreground">
-              Settings.
+              {m.brand_system_tab_settings_body()}
             </Tabs.Content>
           </Tabs.Root>
           <!-- Static open preview: the dialog's own surface + parts, in flow (no portal/overlay). -->
@@ -291,13 +314,13 @@
               data-testid="system-dialog"
             >
               <Dialog.Header>
-                <Dialog.Title>Invite a teammate</Dialog.Title>
-                <Dialog.Description>They get access to every active module.</Dialog.Description>
+                <Dialog.Title>{m.brand_system_dialog_title()}</Dialog.Title>
+                <Dialog.Description>{m.brand_system_dialog_body()}</Dialog.Description>
               </Dialog.Header>
-              <Input dictation={false} placeholder="name@company.com" aria-label="Email" />
+              <Input dictation={false} placeholder={m.brand_system_email_placeholder()} aria-label={m.brand_system_email()} />
               <Dialog.Footer>
-                <Button variant="outline">Cancel</Button>
-                <Button>Send invite</Button>
+                <Button variant="outline">{m.brand_guide_cancel()}</Button>
+                <Button>{m.brand_system_send_invite()}</Button>
               </Dialog.Footer>
             </div>
           </Dialog.Root>
@@ -310,18 +333,19 @@
         <Table.Root>
           <Table.Header>
             <Table.Row>
-              <Table.Head>Project</Table.Head>
-              <Table.Head>Owner</Table.Head>
-              <Table.Head class="text-right">Status</Table.Head>
+              <Table.Head>{m.brand_system_table_project()}</Table.Head>
+              <Table.Head>{m.brand_system_table_owner()}</Table.Head>
+              <Table.Head class="text-right">{m.brand_social_status()}</Table.Head>
             </Table.Row>
           </Table.Header>
           <Table.Body>
-            {#each rows as row (row.name)}
+            {#each rows as row (row.owner)}
               <Table.Row>
-                <Table.Cell class="font-medium">{row.name}</Table.Cell>
+                <Table.Cell class="font-medium">{row.name()}</Table.Cell>
                 <Table.Cell>{row.owner}</Table.Cell>
                 <Table.Cell class="text-right">
-                  <Badge variant={row.status === 'Live' ? 'default' : 'outline'}>{row.status}</Badge
+                  <Badge variant={row.live ? 'default' : 'outline'}
+                    >{row.live ? m.brand_system_status_live() : m.brand_editor_draft()}</Badge
                   >
                 </Table.Cell>
               </Table.Row>
@@ -356,7 +380,7 @@
           {#each RADIUS_SAMPLES as r (r)}
             <div class="flex flex-col items-center gap-1.5" data-radius={r}>
               <div class={cn('size-16 border border-border bg-muted', radiusClass[r])}></div>
-              <span class="font-mono text-xs">radius-{r}</span>
+              <span class="font-mono text-xs">{radiusToken(r)}</span>
             </div>
           {/each}
           {#each SHADOW_SAMPLES as s (s)}

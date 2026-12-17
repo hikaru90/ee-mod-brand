@@ -132,7 +132,7 @@
       {#if networks.includes('reddit')}
         <div class="flex flex-col gap-1.5">
           <Label for="upload-subreddit">{m.brand_social_subreddit()}</Label>
-          <Input id="upload-subreddit" class="w-52" placeholder="r/…" maxlength={SUBREDDIT_MAX + 2} bind:value={subreddit} />
+          <Input id="upload-subreddit" class="w-52" placeholder={m.brand_social_subreddit_placeholder()} maxlength={SUBREDDIT_MAX + 2} bind:value={subreddit} />
         </div>
       {/if}
       <div class="flex flex-col gap-1.5">

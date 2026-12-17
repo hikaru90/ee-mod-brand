@@ -57,9 +57,9 @@
   ] as const
 
   const RESOLVED_FONTS = [
-    { token: '--font-sans', label: 'Sans' },
-    { token: '--font-display', label: 'Display' },
-    { token: '--font-mono', label: 'Mono' },
+    { token: '--font-sans', label: m.brand_editor_font_sans },
+    { token: '--font-display', label: m.brand_editor_font_display },
+    { token: '--font-mono', label: m.brand_editor_font_mono },
   ] as const
 
   const CONTROLLED = new Set<string>([
@@ -260,7 +260,7 @@
                 }}
               />
               <label class="flex items-center gap-1 text-xs"
-                >L
+                >{m.brand_editor_lightness_short()}
                 <input
                   type="number"
                   class="w-20 rounded border px-1 py-0.5"
@@ -271,7 +271,7 @@
                 />
               </label>
               <label class="flex items-center gap-1 text-xs"
-                >C
+                >{m.brand_editor_chroma_short()}
                 <input
                   type="number"
                   class="w-20 rounded border px-1 py-0.5"
@@ -282,7 +282,7 @@
                 />
               </label>
               <label class="flex items-center gap-1 text-xs"
-                >H
+                >{m.brand_editor_hue_short()}
                 <input
                   type="number"
                   class="w-20 rounded border px-1 py-0.5"
@@ -318,7 +318,7 @@
             <span class="text-sm font-medium">{m.brand_editor_base_size()}</span>
             <div class="flex items-center gap-2 text-xs">
               <label class="flex items-center gap-1"
-                >min
+                >{m.brand_editor_min()}
                 <input
                   type="number"
                   class="w-20 rounded border px-1 py-0.5"
@@ -328,7 +328,7 @@
                 />
               </label>
               <label class="flex items-center gap-1"
-                >max
+                >{m.brand_editor_max()}
                 <input
                   type="number"
                   class="w-20 rounded border px-1 py-0.5"
@@ -342,7 +342,7 @@
             <span class="text-sm font-medium">{m.brand_editor_scale_ratio()}</span>
             <div class="flex items-center gap-2 text-xs">
               <label class="flex items-center gap-1"
-                >min
+                >{m.brand_editor_min()}
                 <input
                   type="number"
                   class="w-24 rounded border px-1 py-0.5"
@@ -352,7 +352,7 @@
                 />
               </label>
               <label class="flex items-center gap-1"
-                >max
+                >{m.brand_editor_max()}
                 <input
                   type="number"
                   class="w-24 rounded border px-1 py-0.5"
@@ -381,7 +381,7 @@
               />
             </label>
             <label class="flex items-center justify-between gap-2 text-xs"
-              >Mono
+              >{m.brand_editor_font_mono()}
               <input
                 type="text"
                 class="w-48 rounded border px-1 py-0.5"
@@ -397,9 +397,9 @@
                 onchange={(e) =>
                   (seedForm!.chromaCurve = e.currentTarget.value as BrandSeeds['chromaCurve'])}
               >
-                <option value="tailwind">tailwind</option>
-                <option value="flat">flat</option>
-                <option value="muted">muted</option>
+                <option value="tailwind">{m.brand_editor_curve_tailwind()}</option>
+                <option value="flat">{m.brand_editor_option_flat()}</option>
+                <option value="muted">{m.brand_editor_curve_muted()}</option>
               </select>
             </label>
 
@@ -412,10 +412,10 @@
                   (seedForm!.shapeCharacter = e.currentTarget
                     .value as BrandSeeds['shapeCharacter'])}
               >
-                <option value="sharp">sharp</option>
-                <option value="soft">soft</option>
-                <option value="pill">pill</option>
-                <option value="squircle">squircle</option>
+                <option value="sharp">{m.brand_editor_shape_sharp()}</option>
+                <option value="soft">{m.brand_editor_shape_soft()}</option>
+                <option value="pill">{m.brand_editor_shape_pill()}</option>
+                <option value="squircle">{m.brand_editor_shape_squircle()}</option>
               </select>
             </label>
 
@@ -427,9 +427,9 @@
                 onchange={(e) =>
                   (seedForm!.elevation = e.currentTarget.value as BrandSeeds['elevation'])}
               >
-                <option value="flat">flat</option>
-                <option value="subtle">subtle</option>
-                <option value="layered">layered</option>
+                <option value="flat">{m.brand_editor_option_flat()}</option>
+                <option value="subtle">{m.brand_editor_elevation_subtle()}</option>
+                <option value="layered">{m.brand_editor_elevation_layered()}</option>
               </select>
             </label>
 
@@ -442,8 +442,8 @@
                   (seedForm!.motionPersonality = e.currentTarget
                     .value as BrandSeeds['motionPersonality'])}
               >
-                <option value="productive">productive</option>
-                <option value="expressive">expressive</option>
+                <option value="productive">{m.brand_editor_motion_productive()}</option>
+                <option value="expressive">{m.brand_editor_motion_expressive()}</option>
               </select>
             </label>
 
@@ -549,7 +549,7 @@
             class:highlighted={isHighlighted(font.token)}
           >
             <code class="w-40 shrink-0 text-xs">{font.token}</code>
-            <span class="w-16 shrink-0 text-xs text-neutral-500 dark:text-muted-foreground">{font.label}</span>
+            <span class="w-16 shrink-0 text-xs text-neutral-500 dark:text-muted-foreground">{font.label()}</span>
             <input
               type="text"
               class="w-full rounded border px-2 py-1 text-xs"

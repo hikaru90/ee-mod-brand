@@ -70,7 +70,7 @@
 
 <article class="flex flex-col gap-9 rounded-lg bg-card px-6 py-8 text-card-foreground sm:px-10 sm:py-10" aria-label={m.brand_guide_sheet()} data-testid="guide-sheet">
   <header class="flex flex-col gap-4">
-    {#if textOf(g, 'logo')}<img src={pictureUrl(textOf(g, 'logo'))} alt="Logo" class="h-14 max-w-48 self-start object-contain object-left" />{/if}
+    {#if textOf(g, 'logo')}<img src={pictureUrl(textOf(g, 'logo'))} alt={m.brand_guide_sheet_logo()} class="h-14 max-w-48 self-start object-contain object-left" />{/if}
     <h2 class="text-3xl font-medium tracking-[-0.03em] break-words">{textOf(g, 'name') || m.brand_guide_sheet_name()}</h2>
     {#if tagline}<p class="text-xl leading-snug">{tagline}</p>{/if}
     {#if textOf(g, 'short')}<p class="max-w-prose leading-relaxed">{textOf(g, 'short')}</p>{/if}

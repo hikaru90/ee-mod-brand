@@ -1,5 +1,6 @@
 import type { MaterialTextSuggestions } from '../../../material/texts'
 import { brandRequestError } from '../brand-errors'
+import { m } from '../../../ui/m'
 
 /**
  * The Material tab's calls onto /api/brand/material (the clients of
@@ -27,7 +28,7 @@ const post = (f: typeof fetch, url: string, body: unknown) =>
 /** The file name the server put in `content-disposition` (RFC 5987 `filename*`). */
 export function dispositionFilename(header: string | null): string {
   const match = header?.match(/filename\*=UTF-8''([^;]+)/)
-  if (!match) throw new Error('The export answered without a file name.')
+  if (!match) throw new Error(m.brand_material_export_no_filename())
   return decodeURIComponent(match[1])
 }
 
@@ -35,12 +36,12 @@ export function materialApi(f: typeof fetch = fetch): MaterialApi {
   return {
     exportFile: async (body) => {
       const res = await post(f, '/api/brand/material/export', body)
-      if (!res.ok) throw brandRequestError(res.status, await res.text(), 'The export')
+      if (!res.ok) throw brandRequestError(res.status, await res.text(), m.brand_material_export_what())
       return { blob: await res.blob(), filename: dispositionFilename(res.headers.get('content-disposition')) }
     },
     suggestTexts: async (body) => {
       const res = await post(f, '/api/brand/material/texts', body)
-      if (!res.ok) throw brandRequestError(res.status, await res.text(), 'Writing the texts')
+      if (!res.ok) throw brandRequestError(res.status, await res.text(), m.brand_material_texts_what())
       return (await res.json()) as MaterialTextSuggestions
     },
   }

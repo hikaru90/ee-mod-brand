@@ -1,5 +1,6 @@
 <script lang="ts">
   import { onMount } from 'svelte'
+  import { m } from '../../../ui/m'
   import type { PdfThumbnail } from './social-pdf'
 
   /**
@@ -31,5 +32,5 @@
 {#if src}
   <img class="size-full object-cover object-top" {src} alt="" data-testid="social-pdf-thumb" />
 {:else}
-  <span class="text-xs text-muted-foreground" title={failed ?? undefined}>PDF</span>
+  <span class="text-xs text-muted-foreground" title={failed ?? undefined}>{m.brand_social_pdf()}</span>
 {/if}

@@ -1,4 +1,5 @@
 import { openPdf } from 'eigen-sdk/official/office/pdf/pdfjs'
+import { m } from '../../../ui/m'
 
 /**
  * A PDF post's pages as slide images (wish 55fdb281: LinkedIn shows a PDF as a
@@ -18,7 +19,7 @@ const THUMB_WIDTH = 480
 
 async function renderPages(url: string, width: number, maxPages: number): Promise<string[]> {
   const res = await fetch(url)
-  if (!res.ok) throw new Error(`Loading the PDF failed (HTTP ${res.status}).`)
+  if (!res.ok) throw new Error(m.brand_social_pdf_load_failed({ status: res.status }))
   const bytes = new Uint8Array(await res.arrayBuffer())
   let locked = false
   const task = await openPdf(bytes, () => {
@@ -29,7 +30,7 @@ async function renderPages(url: string, width: number, maxPages: number): Promis
   try {
     doc = await task.promise
   } catch (err) {
-    if (locked) throw new Error('This PDF needs a password, so its pages can’t be shown.', { cause: err })
+    if (locked) throw new Error(m.brand_social_pdf_locked(), { cause: err })
     throw err
   }
   try {
@@ -55,6 +56,6 @@ export const renderPdfPages: PdfPages = (url) => renderPages(url, SLIDE_WIDTH, I
 
 export const renderPdfFirstPage: PdfThumbnail = async (url) => {
   const [first] = await renderPages(url, THUMB_WIDTH, 1)
-  if (!first) throw new Error('This PDF has no pages to show.')
+  if (!first) throw new Error(m.brand_social_pdf_no_pages())
   return first
 }

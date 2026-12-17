@@ -46,7 +46,7 @@
         inputmode="url"
         autocapitalize="off"
         autocomplete="url"
-        placeholder="www.example.com"
+        placeholder={m.brand_extract_url_placeholder()}
         bind:value={url}
       />
       <button

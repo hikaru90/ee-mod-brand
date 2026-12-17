@@ -26,27 +26,27 @@
     <header class="specimen-header">
       <h1>{title}</h1>
       <nav>
-        <a href="#product" onclick={(e) => e.preventDefault()}>Product</a>
-        <a href="#pricing" onclick={(e) => e.preventDefault()}>Pricing</a>
-        <a href="#about" onclick={(e) => e.preventDefault()}>About</a>
+        <a href="#product" onclick={(e) => e.preventDefault()}>{m.brand_sample_product()}</a>
+        <a href="#pricing" onclick={(e) => e.preventDefault()}>{m.brand_sample_pricing()}</a>
+        <a href="#about" onclick={(e) => e.preventDefault()}>{m.brand_sample_about()}</a>
       </nav>
     </header>
     <div class="cards">
       <article class="card">
-        <h2>Feature card</h2>
-        <p>Body copy set in the candidate's sans at step 0. Muted text below shows hierarchy.</p>
-        <p class="muted">Muted supporting line.</p>
+        <h2>{m.brand_extract_specimen_card()}</h2>
+        <p>{m.brand_extract_specimen_card_body()}</p>
+        <p class="muted">{m.brand_extract_specimen_muted()}</p>
       </article>
       <article class="card">
-        <h2>Second card</h2>
-        <p>Radius, border and shadow tokens come straight from the expanded seeds.</p>
+        <h2>{m.brand_extract_specimen_second_card()}</h2>
+        <p>{m.brand_extract_specimen_second_card_body()}</p>
       </article>
     </div>
     <div class="controls">
-      <button type="button" class="primary">Primary action</button>
-      <input type="text" placeholder="Text input" />
+      <button type="button" class="primary">{m.brand_sample_primary_action()}</button>
+      <input type="text" placeholder={m.brand_sample_text_input()} />
     </div>
-    <footer>Footer strip</footer>
+    <footer>{m.brand_extract_specimen_footer()}</footer>
   </section>
 {/if}
 

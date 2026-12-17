@@ -4,6 +4,7 @@
   import { Button } from 'eigen-sdk/official/ui'
   import type { ShownError } from 'eigen-sdk/official/ui'
   import { m } from '../../../ui/m'
+  import { uiLocale } from 'eigen-sdk/official/ui'
   import { cn } from 'eigen-sdk/official/ui'
   import {
     SOCIAL_NETWORK_LABELS,
@@ -14,7 +15,7 @@
     type SocialPostStatus,
   } from '../../../social/types'
   import { brandShownError } from '../brand-errors'
-  import { ASSISTANT_PREFILL, mediaUrl, socialApi, type SocialApi } from './social-api'
+  import { assistantPrefill, mediaUrl, socialApi, type SocialApi } from './social-api'
   import SocialGraphicView from './social-graphic.svelte'
   import { renderPdfFirstPage, renderPdfPages, type PdfPages, type PdfThumbnail } from './social-pdf'
   import Play from '@lucide/svelte/icons/play'
@@ -122,7 +123,7 @@
     s === 'draft' ? m.brand_social_status_draft() : s === 'ready' ? m.brand_social_status_ready() : m.brand_social_status_posted()
 
   function day(iso: string) {
-    return new Date(`${iso}T00:00:00`).toLocaleDateString(undefined, {
+    return new Date(`${iso}T00:00:00`).toLocaleDateString(uiLocale(), {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -134,7 +135,7 @@
   <div class="flex flex-wrap items-center gap-2">
     {#if assistantOn}
       <Button
-        href={`?prefill=${encodeURIComponent(ASSISTANT_PREFILL)}`}
+        href={`?prefill=${encodeURIComponent(assistantPrefill())}`}
         data-testid="social-assistant">{m.brand_social_create_with_assistant()}</Button
       >
     {/if}
@@ -277,7 +278,7 @@
                   {statusLabel(post.status)}
                 </span>
                 {#if post.plannedFor}<span>{day(post.plannedFor)}</span>{/if}
-                {#if post.subreddit}<span>r/{post.subreddit}</span>{/if}
+                {#if post.subreddit}<span>{m.brand_social_subreddit_name({ name: post.subreddit })}</span>{/if}
                 {#if post.media.length > 1}<span>{m.brand_social_images({ count: post.media.length })}</span>{/if}
               </span>
               <span class="truncate text-xs text-muted-foreground"

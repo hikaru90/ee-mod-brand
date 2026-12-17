@@ -150,6 +150,14 @@
     void changeMedia(() => api.reorderMedia(post.id, ids))
   }
 
+  /** A graphic format's name in the current locale (SOCIAL_FORMATS' labels stay the tools' English). */
+  const FORMAT_LABEL: Record<SocialFormatId, () => string> = {
+    square: m.brand_social_format_square,
+    portrait: m.brand_social_format_portrait,
+    story: m.brand_social_format_story,
+    landscape: m.brand_social_format_landscape,
+  }
+
   /** A status's name in the current locale (SOCIAL_STATUS_LABELS stays the tools' English). */
   const statusLabel = (s: SocialPostStatus): string =>
     s === 'draft' ? m.brand_social_status_draft() : s === 'ready' ? m.brand_social_status_ready() : m.brand_social_status_posted()
@@ -340,7 +348,7 @@
                   playsinline
                 ></video>
               {:else}
-                <span class="flex size-full items-center justify-center text-xs text-muted-foreground">PDF</span>
+                <span class="flex size-full items-center justify-center text-xs text-muted-foreground">{m.brand_social_pdf()}</span>
               {/if}
             </div>
             <span class="min-w-0 flex-1 truncate text-sm">{file.name}</span>
@@ -419,7 +427,7 @@
             aria-pressed={format === f.id}
             onclick={() => ((format = f.id), (saved = false))}
           >
-            {f.label} · {f.ratio}
+            {FORMAT_LABEL[f.id]()} · {f.ratio}
           </Button>
         {/each}
       </div>
@@ -511,7 +519,7 @@
         <Input
           id="social-subreddit"
           class="w-52"
-          placeholder="r/…"
+          placeholder={m.brand_social_subreddit_placeholder()}
           maxlength={SUBREDDIT_MAX + 2}
           bind:value={subreddit}
           oninput={() => (saved = false)}

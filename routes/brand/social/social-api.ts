@@ -87,8 +87,7 @@ export function socialApi(f: typeof fetch = fetch): SocialApi {
 }
 
 /** The assistant's composer draft behind "Create with assistant" (?prefill=, never auto-sent). */
-export const ASSISTANT_PREFILL =
-  'Create a social media post in our brand style for Brand › Social about: '
+export const assistantPrefill = (): string => m.brand_social_assistant_prefill()
 
 export const mediaUrl = (mediaId: string, download = false) =>
   `/api/brand/social/media/${mediaId}${download ? '?download=1' : ''}`
