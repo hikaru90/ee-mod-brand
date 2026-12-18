@@ -38,6 +38,17 @@ const DOCUMENTS: readonly string[] = SOCIAL_DOCUMENT_TYPES
 /** Every PDF starts with these bytes; a file that only claims the type is refused. */
 const PDF_MAGIC = [0x25, 0x50, 0x44, 0x46, 0x2d] // %PDF-
 
+/**
+ * A PDF whose declared type the browser or agent left blank or generic
+ * (some systems send '' or application/octet-stream for .pdf) is still a PDF:
+ * the file's own %PDF- header decides (structure, not meaning). Every other
+ * type stays as declared and is checked as before.
+ */
+export function withPdfType(file: UploadFile): UploadFile {
+  const isPdf = PDF_MAGIC.every((b, i) => file.bytes[i] === b)
+  return isPdf && file.mime !== 'application/pdf' ? { ...file, mime: 'application/pdf' } : file
+}
+
 /** An uploaded post's files: none is fine (a text-only post, owner wish f841cf30 — the image is optional). */
 export function validateUploadFiles(files: readonly UploadFile[], maxBytes: number): void {
   validateEachFile(files, maxBytes)

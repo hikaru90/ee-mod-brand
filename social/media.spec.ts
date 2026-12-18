@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { createSocialMediaService, validateUploadFiles, type SocialBlobStore } from './media'
+import { createSocialMediaService, validateUploadFiles, withPdfType, type SocialBlobStore } from './media'
 import { InMemorySocialPostStore } from './store'
 
 const person = { kind: 'user' as const, userId: 'ana' }
@@ -123,6 +123,26 @@ describe('social media service', () => {
       person,
     )
     await expect(media.addMedia(g.id, [video])).rejects.toThrow(/only uploaded posts/)
+  })
+
+  it('replaces a file with a PDF, and a PDF with a PDF (LinkedIn document posts, wish 97c67476)', async () => {
+    const posts = new InMemorySocialPostStore()
+    const media = createSocialMediaService({ posts, blobs, maxUploadBytes: 1000 })
+    const pdf = (name: string, content = '%PDF-1.7\n…') => ({ name, mime: 'application/pdf', bytes: bytes(content) })
+    const post = await media.uploadPost(person, { title: 'D', networks: ['linkedin'] }, [{ name: 'a.jpg', mime: 'image/jpeg', bytes: bytes('a') }])
+    const doc = await media.replaceMedia(post.id, post.media[0].id, pdf('deck.pdf'))
+    expect(doc.media.map((m) => [m.name, m.mime])).toEqual([['deck.pdf', 'application/pdf']])
+    const again = await media.replaceMedia(post.id, doc.media[0].id, pdf('deck-v2.pdf', '%PDF-1.7\nv2'))
+    expect(again.media.map((m) => m.name)).toEqual(['deck-v2.pdf'])
+    // A PDF the browser declared without a type is recognised by its header.
+    const typeless = withPdfType({ name: 'deck-v3.pdf', mime: '', bytes: bytes('%PDF-1.7\nv3') })
+    const third = await media.replaceMedia(post.id, again.media[0].id, typeless)
+    expect(third.media.map((m) => m.mime)).toEqual(['application/pdf'])
+    expect(withPdfType({ name: 'x.bin', mime: '', bytes: bytes('nope') }).mime).toBe('')
+    // An emptied post takes a PDF back.
+    const bare = await media.removeMedia(post.id, third.media[0].id)
+    const back = await media.addMedia(bare.id, [pdf('deck.pdf')])
+    expect(back.media.map((m) => m.mime)).toEqual(['application/pdf'])
   })
 
   it('a refused upload stores nothing', async () => {

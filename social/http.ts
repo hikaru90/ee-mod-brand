@@ -1,4 +1,4 @@
-import type { UploadFile } from './media'
+import { withPdfType, type UploadFile } from './media'
 import { error, json } from '@sveltejs/kit'
 import { readerLocale, type ReaderRequestEvent } from 'eigen-sdk/official'
 import { z } from 'zod'
@@ -51,7 +51,7 @@ export async function parseMediaForm(form: FormData): Promise<{ files: UploadFil
   const files: UploadFile[] = []
   for (const v of form.getAll('files')) {
     if (typeof v === 'string') continue
-    files.push({ name: v.name, mime: v.type, bytes: new Uint8Array(await v.arrayBuffer()) })
+    files.push(withPdfType({ name: v.name, mime: v.type, bytes: new Uint8Array(await v.arrayBuffer()) }))
   }
   const raw = form.get('at')
   const at = typeof raw === 'string' && raw !== '' ? z.coerce.number().int().min(0).parse(raw) : undefined
@@ -83,7 +83,7 @@ export async function parseUploadForm(form: FormData): Promise<{ fields: UploadP
   const files: UploadFile[] = []
   for (const v of form.getAll('files')) {
     if (typeof v === 'string') continue
-    files.push({ name: v.name, mime: v.type, bytes: new Uint8Array(await v.arrayBuffer()) })
+    files.push(withPdfType({ name: v.name, mime: v.type, bytes: new Uint8Array(await v.arrayBuffer()) }))
   }
   return { fields, files }
 }

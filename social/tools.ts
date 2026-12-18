@@ -1,4 +1,4 @@
-import type { SocialMediaService } from './media'
+import { withPdfType, type SocialMediaService } from './media'
 import { z } from 'zod'
 import { actsAsMember, type ToolContext, type ToolDescriptor } from 'eigen-sdk/official'
 import { defaultBrandStore } from '../store'
@@ -104,7 +104,8 @@ const mediaReorderInput = z
   .object({ postId: z.string().uuid(), mediaIds: z.array(z.string().uuid()).min(1).max(SOCIAL_MAX_IMAGES).describe('every file id of the post, in the new order (the first is the cover)') })
   .strict()
 
-const toUploadFile = (f: z.infer<typeof uploadFile>) => ({ name: f.filename, mime: f.mime, bytes: new Uint8Array(Buffer.from(f.dataB64, 'base64')) })
+const toUploadFile = (f: z.infer<typeof uploadFile>) =>
+  withPdfType({ name: f.filename, mime: f.mime, bytes: new Uint8Array(Buffer.from(f.dataB64, 'base64')) })
 
 const formats = SOCIAL_FORMATS.map((f) => `${f.id} (${f.ratio})`).join(', ')
 

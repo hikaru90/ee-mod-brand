@@ -46,7 +46,7 @@
   let busy = $state(false)
   let error = $state<ShownError | null>(null)
 
-  const accept = [...SOCIAL_IMAGE_TYPES, ...SOCIAL_VIDEO_TYPES, ...SOCIAL_DOCUMENT_TYPES].join(',')
+  const accept = [...SOCIAL_IMAGE_TYPES, ...SOCIAL_VIDEO_TYPES, ...SOCIAL_DOCUMENT_TYPES, '.pdf'].join(',')
 
   /** A status's name in the current locale (SOCIAL_STATUS_LABELS stays the tools' English). */
   const statusLabel = (s: SocialPostStatus): string =>

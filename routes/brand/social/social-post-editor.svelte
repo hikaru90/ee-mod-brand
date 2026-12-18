@@ -102,7 +102,10 @@
   const isPdf = $derived(post.media.some((f) => f.mime === 'application/pdf'))
   /** More files fit only on an image post below the carousel limit (a video or PDF post is one file: replace it). */
   const canAdd = $derived(!isVideo && !isPdf && post.media.length < SOCIAL_MAX_IMAGES)
-  const accept = [...SOCIAL_IMAGE_TYPES, ...SOCIAL_VIDEO_TYPES, ...SOCIAL_DOCUMENT_TYPES].join(',')
+  /** Replacing (or adding to an empty post) takes any allowed type: an image, a video or a PDF (LinkedIn document post). */
+  const accept = [...SOCIAL_IMAGE_TYPES, ...SOCIAL_VIDEO_TYPES, ...SOCIAL_DOCUMENT_TYPES, '.pdf'].join(',')
+  /** Adding next to images takes more images; a post without files takes any type, a PDF too. */
+  const addAccept = $derived(post.media.length === 0 ? accept : SOCIAL_IMAGE_TYPES.join(','))
 
   // Editing an uploaded post's files afterwards (owner wish 61a2ab4a): each change saves at once
   // through brand.social_media_* and hands the updated post up; the text fields stay as typed.
@@ -389,7 +392,7 @@
         class="hidden"
         type="file"
         multiple
-        accept={SOCIAL_IMAGE_TYPES.join(',')}
+        accept={addAccept}
         data-testid="social-files-add-input"
         onchange={addPicked}
       />
