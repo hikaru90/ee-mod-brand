@@ -11,17 +11,17 @@ import {
  * POST JSON: a branded graphic post. POST multipart: an uploaded post (its
  * files + title, networks, captions, status, planned day) in one step.
  */
-export const GET: RequestHandler = ({ locals, url }) =>
-  socialJson('Listing the social posts (Brand › Social)', async () => {
-    personActor(locals.user)
+export const GET: RequestHandler = ({ locals, url, request }) =>
+  socialJson({ request, locals }, 'Listing the social posts (Brand › Social)', async () => {
+    await personActor({ request, locals })
     const raw = url.searchParams.get('status')
     const status = raw === null ? undefined : socialStatusSchema.parse(raw)
     return { posts: await liveSocial().posts.list(status === undefined ? {} : { status }) }
   })
 
 export const POST: RequestHandler = ({ locals, request }) =>
-  socialJson('Creating a social post (Brand › Social)', async () => {
-    const actor = personActor(locals.user)
+  socialJson({ request, locals }, 'Creating a social post (Brand › Social)', async () => {
+    const actor = await personActor({ request, locals })
     const social = liveSocial()
     if ((request.headers.get('content-type') ?? '').startsWith('multipart/form-data')) {
       const { fields, files } = await parseUploadForm(await request.formData())

@@ -4,6 +4,7 @@ import type { RequestHandler } from 'eigen-sdk/official/ui/types'
 import { roleOf } from '../../../../../auth'
 import { pickerTree } from '../../../../../server/picker'
 import { executeBrandTool, parseJsonBody } from '../../handler'
+import { tr } from '../../../../../server/say'
 
 /**
  * "Choose this style" (plan/phase-brand-picker.md §3.3): the owner's click makes
@@ -17,11 +18,11 @@ const bodySchema = z.object({ nodeId: z.string().min(1) })
 export const POST: RequestHandler = async (event) => {
   const user = event.locals.user
   if (!user) redirect(302, '/login')
-  if ((await roleOf(user.id)) !== 'owner') error(403, 'Only the owner can choose the company style')
-  const body = bodySchema.safeParse(await parseJsonBody(event.request))
-  if (!body.success) error(400, 'nodeId is required')
+  if ((await roleOf(user.id)) !== 'owner') error(403, await tr(event, 'brand_picker_owner_only'))
+  const body = bodySchema.safeParse(await parseJsonBody(event))
+  if (!body.success) error(400, await tr(event, 'brand_field_required', { field: 'nodeId' }))
   const node = pickerTree().get(body.data.nodeId)
-  if (!node) error(404, `Unknown style "${body.data.nodeId}"`)
-  if (node.level !== 'variant') error(400, `"${node.name}" is not a final style — open it and choose one of its variants`)
+  if (!node) error(404, await tr(event, 'brand_style_unknown', { id: body.data.nodeId }))
+  if (node.level !== 'variant') error(400, await tr(event, 'brand_picker_not_final', { name: node.name }))
   return executeBrandTool('brand.picker_choose', { nodeId: node.id }, user, ['owner', 'admin'])
 }

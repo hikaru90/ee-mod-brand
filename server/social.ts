@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit'
 import { z } from 'zod'
-import { pageHost, pageRefusal, type DriveSideFilesPort } from 'eigen-sdk/official'
+import { pageHost, pageRefusal, type DriveSideFilesPort, type ReaderRequestEvent } from 'eigen-sdk/official'
 import { brandContext } from '../context'
 import { liveCaptionChat, suggestCaptions } from '../social/captions'
 import {
@@ -10,6 +10,7 @@ import {
 import { defaultSocialPostStore } from '../social/store'
 import { SocialPostError } from '../social/types'
 import { defaultBrandStore } from '../store'
+import { forReader } from './say'
 
 /**
  * The live wiring behind the Brand › Social routes and tools: the post library on
@@ -53,6 +54,7 @@ const SOCIAL_STATUS: Record<SocialPostError['code'], number> = {
  * field; anything else is a real failure (thrown).
  */
 export async function socialJson(
+  reader: ReaderRequestEvent,
   attempted: string,
   run: () => Promise<unknown>,
 ): Promise<Response> {
@@ -60,11 +62,13 @@ export async function socialJson(
     const out = await run()
     return out === undefined ? new Response(null, { status: 204 }) : json(out)
   } catch (err) {
-    if (err instanceof SocialPostError)
+    if (err instanceof SocialPostError) {
+      await forReader(reader, err)
       return json(
         { message: err.message, ...pageHost().errorReport(err, { attempted, plain: () => err.message }) },
         { status: SOCIAL_STATUS[err.code] },
       )
+    }
     if (err instanceof z.ZodError) {
       const issue = err.issues[0]
       const field = issue?.path.join('.')

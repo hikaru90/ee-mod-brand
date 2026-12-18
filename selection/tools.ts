@@ -11,6 +11,7 @@ import {
 } from './match'
 import { DEFAULT_SIMILAR_LIMIT, similarItems } from './navigate'
 import { createBrandPickerChooseTool, type BrandPickerToolDeps } from './picker-tool'
+import { said, saying } from '../said'
 
 /**
  * Kernel tools for the selection wizard surface (phase-2d M4, V7): browse the
@@ -34,9 +35,9 @@ export type BrandSelectionToolDeps = {
 function requireHuman(ctx: ToolContext): void {
   // The person's own click: the brain acting for them (CB3) does not count (G8).
   if (!isDirectHuman(ctx.principal)) {
-    throw toolError(
-      'permission_denied',
-      `brand visual identity mutation requires a human principal (G8); principal ${ctx.principal.id} is ${ctx.principal.kind}${ctx.principal.via ? ` via the ${ctx.principal.via}` : ''}`,
+    throw saying(
+      (text) => toolError('permission_denied', text),
+      said('brand_human_only_visual', { principal: ctx.principal.id, kind: ctx.principal.kind }),
     )
   }
 }

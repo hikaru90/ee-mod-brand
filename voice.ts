@@ -1,4 +1,5 @@
 import type { BrandStore } from './store'
+import { said, type Said } from './said'
 
 /**
  * The company's active brand voice as writing context for the AI (social
@@ -25,15 +26,15 @@ export type BrandVoice = {
 export async function resolveBrandVoice(
   brand: VoiceSource,
   locale: string | undefined,
-  refuse: (message: string) => Error,
-  what: string,
+  refuse: (message: Said) => Error,
+  what: 'captions' | 'texts',
 ): Promise<BrandVoice | null> {
   const active = await brand.listSets({ status: 'active', ...(locale === undefined ? {} : { locale }) })
-  if (locale !== undefined && active.length === 0) throw refuse(`No brand voice is active for ${locale}.`)
+  if (locale !== undefined && active.length === 0) throw refuse(said('brand_voice_none_active', { locale }))
   if (active.length === 0) return null
   if (active.length > 1) {
     const locales = active.map((s) => s.locale).sort()
-    throw refuse(`Several brand voices are active (${locales.join(', ')}): say which language the ${what} are for.`)
+    throw refuse(said(what === 'captions' ? 'brand_voice_several_captions' : 'brand_voice_several_texts', { locales: locales.join(', ') }))
   }
   const set = active[0]
   const [examples, lexicon, glossary] = await Promise.all([

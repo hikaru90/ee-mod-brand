@@ -11,6 +11,7 @@ import {
   type SocialPost,
   type UploadPostFields,
 } from './types'
+import { said } from '../said'
 
 /**
  * Uploaded social posts (Brand › Social): the files' bytes go to a
@@ -46,16 +47,16 @@ export function validateUploadFiles(files: readonly UploadFile[], maxBytes: numb
 /** Each file on its own: a name, an allowed type, not empty, a real PDF, within the size limit. */
 function validateEachFile(files: readonly UploadFile[], maxBytes: number): void {
   for (const f of files) {
-    if (!f.name.trim()) throw new SocialPostError('invalid', 'Every file needs a name.')
+    if (!f.name.trim()) throw new SocialPostError('invalid', said('brand_social_file_no_name'))
     if (!IMAGES.includes(f.mime) && !VIDEOS.includes(f.mime) && !DOCUMENTS.includes(f.mime)) {
-      throw new SocialPostError('invalid', `“${f.name}” isn’t a supported image (PNG, JPEG, WebP, GIF), video (MP4, MOV, WebM) or PDF.`)
+      throw new SocialPostError('invalid', said('brand_social_file_unsupported', { name: f.name }))
     }
-    if (f.bytes.byteLength === 0) throw new SocialPostError('invalid', `“${f.name}” is empty.`)
+    if (f.bytes.byteLength === 0) throw new SocialPostError('invalid', said('brand_social_file_empty', { name: f.name }))
     if (DOCUMENTS.includes(f.mime) && !PDF_MAGIC.every((b, i) => f.bytes[i] === b)) {
-      throw new SocialPostError('invalid', `“${f.name}” isn’t a PDF.`)
+      throw new SocialPostError('invalid', said('brand_social_file_not_pdf', { name: f.name }))
     }
     if (f.bytes.byteLength > maxBytes) {
-      throw new SocialPostError('invalid', `“${f.name}” is larger than ${Math.round(maxBytes / (1024 * 1024))} MB.`)
+      throw new SocialPostError('invalid', said('brand_social_file_too_large', { name: f.name, mb: Math.round(maxBytes / (1024 * 1024)) }))
     }
   }
 }
@@ -63,10 +64,10 @@ function validateEachFile(files: readonly UploadFile[], maxBytes: number): void 
 /** The post's whole set of files: images (up to SOCIAL_MAX_IMAGES), or exactly one video, or exactly one PDF. */
 function validateComposition(mimes: readonly string[]): void {
   const documents = mimes.filter((t) => DOCUMENTS.includes(t)).length
-  if (documents > 0 && mimes.length > 1) throw new SocialPostError('invalid', 'A PDF post has exactly one PDF and no other files.')
+  if (documents > 0 && mimes.length > 1) throw new SocialPostError('invalid', said('brand_social_pdf_alone'))
   const videos = mimes.filter((t) => VIDEOS.includes(t)).length
-  if (videos > 0 && mimes.length > 1) throw new SocialPostError('invalid', 'A video post has exactly one video and no images.')
-  if (mimes.length > SOCIAL_MAX_IMAGES) throw new SocialPostError('invalid', `A carousel has at most ${SOCIAL_MAX_IMAGES} images.`)
+  if (videos > 0 && mimes.length > 1) throw new SocialPostError('invalid', said('brand_social_video_alone'))
+  if (mimes.length > SOCIAL_MAX_IMAGES) throw new SocialPostError('invalid', said('brand_social_carousel_max', { max: SOCIAL_MAX_IMAGES }))
 }
 
 export type SocialMediaService = {
@@ -88,13 +89,13 @@ export type SocialMediaService = {
 export function createSocialMediaService(deps: { posts: SocialPostStore; blobs: SocialBlobStore; maxUploadBytes: number }): SocialMediaService {
   async function current(postId: string): Promise<SocialPost> {
     const post = await deps.posts.get(postId)
-    if (!post) throw new SocialPostError('not_found', `No social post ${postId}.`)
-    if (post.source !== 'upload') throw new SocialPostError('invalid', 'A branded graphic has no uploaded files; only uploaded posts take media.')
+    if (!post) throw new SocialPostError('not_found', said('brand_social_no_post', { id: postId }))
+    if (post.source !== 'upload') throw new SocialPostError('invalid', said('brand_social_graphic_no_files'))
     return post
   }
   function mediaOf(post: SocialPost, mediaId: string): SocialMedia {
     const m = post.media.find((x) => x.id === mediaId)
-    if (!m) throw new SocialPostError('not_found', `No file ${mediaId} on social post ${post.id}.`)
+    if (!m) throw new SocialPostError('not_found', said('brand_social_no_file_on_post', { file: mediaId, post: post.id }))
     return m
   }
   async function store(files: readonly UploadFile[]): Promise<MediaSlot[]> {
@@ -118,7 +119,7 @@ export function createSocialMediaService(deps: { posts: SocialPostStore; blobs: 
   return {
     async addMedia(postId, files, at) {
       const post = await current(postId)
-      if (files.length === 0) throw new SocialPostError('invalid', 'Add at least one file.')
+      if (files.length === 0) throw new SocialPostError('invalid', said('brand_social_add_a_file'))
       validateEachFile(files, deps.maxUploadBytes)
       validateComposition([...post.media.map((m) => m.mime), ...files.map((f) => f.mime)])
       const index = at === undefined ? post.media.length : Math.max(0, Math.min(at, post.media.length))
@@ -144,7 +145,7 @@ export function createSocialMediaService(deps: { posts: SocialPostStore; blobs: 
       const post = await current(postId)
       const ids = new Set(mediaIds)
       if (ids.size !== mediaIds.length || mediaIds.length !== post.media.length || !post.media.every((m) => ids.has(m.id))) {
-        throw new SocialPostError('invalid', 'List every file of the post exactly once, in the new order.')
+        throw new SocialPostError('invalid', said('brand_social_reorder_all'))
       }
       return apply(postId, mediaIds.map((id) => ({ keep: id })))
     },
@@ -165,7 +166,7 @@ export function createSocialMediaService(deps: { posts: SocialPostStore; blobs: 
     },
     async readMedia(mediaId) {
       const media = await deps.posts.getMedia(mediaId)
-      if (!media) throw new SocialPostError('not_found', `No social media file ${mediaId}.`)
+      if (!media) throw new SocialPostError('not_found', said('brand_social_no_media', { id: mediaId }))
       return { media, bytes: await deps.blobs.get(media.sha256) }
     },
   }

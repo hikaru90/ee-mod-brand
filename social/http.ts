@@ -1,7 +1,9 @@
 import type { UploadFile } from './media'
 import { error, json } from '@sveltejs/kit'
+import { readerLocale, type ReaderRequestEvent } from 'eigen-sdk/official'
 import { z } from 'zod'
 import { SocialPostError, uploadPostFieldsSchema, type SocialActor, type UploadPostFields } from './types'
+import { said, say } from '../said'
 
 /**
  * The Brand › Social tab's seam onto the library: every signed-in member works
@@ -12,8 +14,12 @@ import { SocialPostError, uploadPostFieldsSchema, type SocialActor, type UploadP
 
 const STATUS: Record<SocialPostError['code'], number> = { not_found: 404, invalid: 400, unavailable: 503, upstream: 502 }
 
-export function personActor(user: { id: string } | null | undefined): SocialActor & { kind: 'user' } {
-  if (!user) error(401, 'Sign in first.')
+export async function personActor(reader: {
+  request: Request
+  locals: { user?: { id: string } | null }
+}): Promise<SocialActor & { kind: 'user' }> {
+  const user = reader.locals.user
+  if (!user) error(401, say(said('brand_sign_in_first'), await readerLocale(reader satisfies ReaderRequestEvent)))
   return { kind: 'user', userId: user.id }
 }
 
@@ -36,7 +42,7 @@ export async function readJson(request: Request): Promise<unknown> {
   try {
     return await request.json()
   } catch {
-    throw new SocialPostError('invalid', 'The request body is not JSON.')
+    throw new SocialPostError('invalid', said('brand_body_not_json'))
   }
 }
 

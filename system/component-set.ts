@@ -15,7 +15,6 @@ export type ComponentGroup =
 
 export type ComponentEntry = {
   id: string
-  label: string
   group: ComponentGroup
   /** The app's shadcn component(s) under src/lib/components/ui/ that render it (empty = pure tokens). */
   uses: readonly string[]
@@ -29,91 +28,79 @@ export const BUTTON_SIZES = ['sm', 'default', 'lg'] as const
 export const COMPONENT_SET: readonly ComponentEntry[] = [
   {
     id: 'button',
-    label: 'Buttons',
     group: 'actions',
     uses: ['button'],
     variants: [...BUTTON_VARIANTS, ...BUTTON_SIZES.map((s) => `size:${s}`), 'disabled'],
   },
   {
     id: 'input',
-    label: 'Input',
     group: 'forms',
     uses: ['input', 'label'],
     variants: ['default', 'disabled'],
   },
   {
     id: 'textarea',
-    label: 'Textarea',
     group: 'forms',
     uses: ['textarea', 'label'],
     variants: ['default'],
   },
   {
     id: 'select',
-    label: 'Select',
     group: 'forms',
     uses: ['select', 'label'],
     variants: ['closed'],
   },
   {
     id: 'checkbox-switch',
-    label: 'Checkbox & switch',
     group: 'forms',
     uses: ['checkbox', 'switch', 'label'],
     variants: ['checked', 'unchecked'],
   },
-  { id: 'card', label: 'Card', group: 'surfaces', uses: ['card'], variants: ['default'] },
+  { id: 'card', group: 'surfaces', uses: ['card'], variants: ['default'] },
   {
     id: 'badge',
-    label: 'Badges',
     group: 'surfaces',
     uses: ['badge'],
     variants: ['default', 'secondary', 'outline', 'destructive'],
   },
   {
     id: 'alert',
-    label: 'Alerts',
     group: 'surfaces',
     uses: ['alert'],
     variants: ['default', 'destructive'],
   },
   {
     id: 'dialog',
-    label: 'Dialog',
     group: 'surfaces',
     uses: ['dialog', 'button'],
     variants: ['open (static preview)'],
   },
-  { id: 'tabs', label: 'Tabs', group: 'navigation', uses: ['tabs'], variants: ['default'] },
+  { id: 'tabs', group: 'navigation', uses: ['tabs'], variants: ['default'] },
   {
     id: 'nav',
-    label: 'Nav bar',
     group: 'navigation',
     uses: ['button', 'breadcrumb'],
     variants: ['current', 'idle'],
   },
-  { id: 'table', label: 'Table', group: 'data', uses: ['table', 'badge'], variants: ['default'] },
+  { id: 'table', group: 'data', uses: ['table', 'badge'], variants: ['default'] },
   {
     id: 'typography',
-    label: 'Typography scale',
     group: 'foundations',
     uses: [],
     variants: ['display', 'h1', 'h2', 'h3', 'h4', 'body', 'small', 'mono'],
   },
-  { id: 'colors', label: 'Colour roles', group: 'foundations', uses: [], variants: ['swatches'] },
+  { id: 'colors', group: 'foundations', uses: [], variants: ['swatches'] },
   {
     id: 'radius',
-    label: 'Radius',
     group: 'foundations',
     uses: [],
     variants: ['sm', 'md', 'lg', 'xl'],
   },
-  { id: 'shadow', label: 'Shadow', group: 'foundations', uses: [], variants: ['1', '2', '3'] },
+  { id: 'shadow', group: 'foundations', uses: [], variants: ['1', '2', '3'] },
 ]
 
 export type TypeStep = {
   id: 'display' | 'h1' | 'h2' | 'h3' | 'h4' | 'body' | 'small' | 'mono'
-  label: string
   /** Which font role sets it. */
   font: 'display' | 'sans' | 'mono'
   /** Tailwind classes (size/weight/leading) — the font comes from the role utility. */
@@ -125,30 +112,27 @@ export type TypeStep = {
 export const TYPE_SCALE: readonly TypeStep[] = [
   {
     id: 'display',
-    label: 'Display',
     font: 'display',
     tag: 'p',
     className: 'text-5xl leading-none tracking-tight',
   },
   {
     id: 'h1',
-    label: 'Heading 1',
     font: 'display',
     tag: 'h1',
     className: 'text-4xl leading-tight tracking-tight',
   },
-  { id: 'h2', label: 'Heading 2', font: 'display', tag: 'h2', className: 'text-3xl leading-tight' },
-  { id: 'h3', label: 'Heading 3', font: 'sans', tag: 'h3', className: 'text-xl font-semibold' },
-  { id: 'h4', label: 'Heading 4', font: 'sans', tag: 'h4', className: 'text-base font-semibold' },
-  { id: 'body', label: 'Body', font: 'sans', tag: 'p', className: 'text-sm leading-relaxed' },
+  { id: 'h2', font: 'display', tag: 'h2', className: 'text-3xl leading-tight' },
+  { id: 'h3', font: 'sans', tag: 'h3', className: 'text-xl font-semibold' },
+  { id: 'h4', font: 'sans', tag: 'h4', className: 'text-base font-semibold' },
+  { id: 'body', font: 'sans', tag: 'p', className: 'text-sm leading-relaxed' },
   {
     id: 'small',
-    label: 'Small',
     font: 'sans',
     tag: 'p',
     className: 'text-xs text-muted-foreground',
   },
-  { id: 'mono', label: 'Mono', font: 'mono', tag: 'code', className: 'text-sm' },
+  { id: 'mono', font: 'mono', tag: 'code', className: 'text-sm' },
 ]
 
 /** Background roles and the foreground each pairs with (null = a line/surface role). */

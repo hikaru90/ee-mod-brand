@@ -5,6 +5,7 @@
  * Shared by the server (validation) and the upload form (accept list, limits),
  * so it imports nothing from node.
  */
+import { carry, englishOf, said, type Said } from '../said'
 import { detectSignatureMime } from 'eigen-sdk/official'
 
 export const GUIDE_MIMES = ['application/pdf', 'image/png', 'image/jpeg', 'image/webp'] as const
@@ -41,8 +42,9 @@ export class GuideUploadError extends Error {
   readonly code: GuideUploadErrorCode
   readonly status: number
 
-  constructor(code: GuideUploadErrorCode, message: string) {
-    super(message)
+  constructor(code: GuideUploadErrorCode, message: string | Said) {
+    super(englishOf(message))
+    carry(this, message)
     this.name = 'GuideUploadError'
     this.code = code
     this.status = STATUS[code]
@@ -59,27 +61,21 @@ function megabytes(bytes: number): string {
 export function checkGuideUpload(input: { filename: string; bytes: Uint8Array }): BrandGuideMeta {
   const filename = input.filename.trim()
   if (filename.length === 0)
-    throw new GuideUploadError('invalid', 'The brand guide needs a file name.')
+    throw new GuideUploadError('invalid', said('brand_upload_no_name'))
   if (filename.length > MAX_FILENAME_LENGTH) {
-    throw new GuideUploadError(
-      'invalid',
-      `The file name can be at most ${MAX_FILENAME_LENGTH} characters.`,
-    )
+    throw new GuideUploadError('invalid', said('brand_upload_name_long', { max: MAX_FILENAME_LENGTH }))
   }
-  if (input.bytes.length === 0) throw new GuideUploadError('empty', `“${filename}” is empty.`)
+  if (input.bytes.length === 0) throw new GuideUploadError('empty', said('brand_upload_empty', { name: filename }))
   const mime = detectSignatureMime(input.bytes)
   if (mime === null) {
-    throw new GuideUploadError(
-      'unsupported_type',
-      `“${filename}” isn't a PDF, PNG, JPEG or WebP file. Upload your brand guide in one of those formats.`,
-    )
+    throw new GuideUploadError('unsupported_type', said('brand_upload_unsupported', { name: filename }))
   }
   const isPdf = mime === 'application/pdf'
   const limit = isPdf ? GUIDE_MAX_BYTES.pdf : GUIDE_MAX_BYTES.image
   if (input.bytes.length > limit) {
     throw new GuideUploadError(
       'too_large',
-      `“${filename}” is ${megabytes(input.bytes.length)} MB; ${isPdf ? 'PDFs' : 'images'} can be at most ${limit / MB} MB.`,
+      said(isPdf ? 'brand_upload_too_large_pdf' : 'brand_upload_too_large_image', { name: filename, size: megabytes(input.bytes.length), max: limit / MB }),
     )
   }
   return { filename, mime, sizeBytes: input.bytes.length }

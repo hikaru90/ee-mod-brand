@@ -1,6 +1,6 @@
 import type { GuideStore } from './store'
 import { z } from 'zod'
-import { humanDecisionRequired, directoryOf, isDirectHuman, isLlmNotConfigured, isLlmTimeout, llmHttpStatus, toolError, type ToolContext, type ToolDescriptor } from 'eigen-sdk/official'
+import { humanDecisionRequired, directoryOf, isDirectHuman, isLlmNotConfigured, isLlmTimeout, llmHttpStatus, toolError, toolLocale, type ToolContext, type ToolDescriptor } from 'eigen-sdk/official'
 import { brandContext, brandDb } from '../context'
 import { answerReview, answerText, beforeMark, emptyGuide, has, isLocked, isReady, ownMark, statusOf, testHolds, textOf, type Guide, type GuidePerson } from './progress'
 import { liveGuideDecide, reviewStep, suggestScales, suggestValues, type GuideDecide } from './review'
@@ -8,6 +8,7 @@ import { PARTS, STEPS, stepById, type Answer, type Flaw } from './steps'
 import { liveGuideChat, suggestTexts, type GuideChat } from './suggest'
 import { guidelineMarkdown } from './text'
 import { GUIDE_FIELD_IDS, GUIDE_PICTURE_MAX_BYTES, GUIDE_PICTURE_TYPES, GuideError, currentStepId, guideSaveSchema, stepIdSchema, stepOfField } from './types'
+import { said, say } from '../said'
 
 /**
  * Kernel tools for Brand › Guideline (plan/phase-brand-process.md). Everyone in the company reads
@@ -36,14 +37,13 @@ export async function liveGuideStore(): Promise<GuideStore> {
   return new DbGuideStore(async () => brandDb())
 }
 
-const NO_PROVIDER = 'The company has no AI set up yet, so the guideline can’t be checked or suggested. The owner sets it up under Settings → AI. You can write and decide without it.'
 
 /** What the AI's side refuses, as a sentence for the person; anything else is a real failure. */
 function aiFailure(err: unknown): unknown {
-  if (isLlmNotConfigured(err)) return new GuideError('unavailable', NO_PROVIDER, { cause: err })
-  if (isLlmTimeout(err)) return new GuideError('upstream', 'The company’s AI took too long to answer, so the check stopped. Try again in a minute; you can decide without it.', { cause: err })
+  if (isLlmNotConfigured(err)) return new GuideError('unavailable', said('brand_guide_no_ai'), { cause: err })
+  if (isLlmTimeout(err)) return new GuideError('upstream', said('brand_guide_ai_timeout'), { cause: err })
   const status = llmHttpStatus(err)
-  if (status !== null) return new GuideError('upstream', `The company’s AI provider refused the request (HTTP ${status}). Try again later; you can decide without it.`, { cause: err })
+  if (status !== null) return new GuideError('upstream', said('brand_guide_ai_refused', { status }), { cause: err })
   return err
 }
 
@@ -71,7 +71,7 @@ export function createBrandGuideTools(deps: BrandGuideToolDeps = {}): ToolDescri
 
   async function opened(): Promise<Guide> {
     const guide = await (await guides()).open()
-    if (!guide) throw new GuideError('invalid', 'Nothing is written in the brand guideline yet. Start with brand.guide_save.')
+    if (!guide) throw new GuideError('invalid', said('brand_guide_empty'))
     return guide
   }
 
@@ -85,7 +85,7 @@ export function createBrandGuideTools(deps: BrandGuideToolDeps = {}): ToolDescri
     const id = textOf(guide, 'decider')
     if (ctx.principal.id === id) return
     const name = (await deciders()).find((p) => p.id === id)?.name
-    throw toolError('permission_denied', name ? `${name} decides on the brand. You can write and suggest; the first step says who decides.` : 'Nobody is named to decide on the brand. Choose someone in the first step.')
+    throw toolError('permission_denied', say(name ? said('brand_guide_decider_named', { name }) : said('brand_guide_no_decider'), await toolLocale(ctx)))
   }
 
   return [
@@ -139,7 +139,7 @@ export function createBrandGuideTools(deps: BrandGuideToolDeps = {}): ToolDescri
       handler: async (ctx, input) => {
         const patch = guideSaveSchema.parse(input)
         const decider = patch.answers.decider
-        if (typeof decider === 'string' && decider && !(await deciders()).some((p) => p.id === decider)) throw new GuideError('invalid', 'Only the owner or an admin can decide on the brand.')
+        if (typeof decider === 'string' && decider && !(await deciders()).some((p) => p.id === decider)) throw new GuideError('invalid', said('brand_guide_decider_admin'))
         return (await guides()).save(patch, ctx.principal.id)
       },
     },
@@ -175,15 +175,16 @@ export function createBrandGuideTools(deps: BrandGuideToolDeps = {}): ToolDescri
         const step = stepById(currentStepId(stepId))
         const guide = await opened()
         const needs = step.suggest?.needs ?? (step.id === 'valueList' ? ['what'] : ['what', 'customer', 'problem'])
-        const missing = [...new Set(needs.filter((id) => !has(guide, id)).map((id) => stepById(stepOfField(id)).title[locale]))]
-        if (missing.length > 0) throw new GuideError('invalid', `First write ${missing.join(', ')}. Suggestions are only made from what you wrote.`)
+        const missing = [...new Set(needs.filter((id) => !has(guide, id)).map((id) => stepById(stepOfField(id))))]
+        if (missing.length > 0)
+          throw new GuideError('invalid', said('brand_guide_write_first', { steps: { en: missing.map((s) => s.title.en).join(', '), de: missing.map((s) => s.title.de).join(', ') } }))
         const userId = ctx.principal.id
         try {
           if (step.id === 'valueList') return { values: await suggestValues(decide, guide, userId) }
-          if (!step.suggest) throw new GuideError('invalid', `There are no suggestions for "${step.title[locale]}": only you can know this.`)
+          if (!step.suggest) throw new GuideError('invalid', said('brand_guide_no_suggestions', { step: step.title }))
           if (sharpen) {
             const answer = answerText(guide, step)
-            if (!answer) throw new GuideError('invalid', `Write your own answer for "${step.title[locale]}" first; “show me how” sharpens what you wrote.`)
+            if (!answer) throw new GuideError('invalid', said('brand_guide_own_answer_first', { step: step.title }))
             const verdict = answerReview(guide, step)?.verdict
             const tip = verdict && verdict !== 'good' ? (step.verdicts?.[verdict as Flaw]?.en ?? null) : null
             return { texts: await suggestTexts({ chat, decide }, { guide, step, locale, userId, sharpen: { answer, tip } }) }
@@ -207,8 +208,8 @@ export function createBrandGuideTools(deps: BrandGuideToolDeps = {}): ToolDescri
         const step = stepById(currentStepId(stepInput.parse(input).step))
         const guide = await opened()
         await requireDecider(ctx, guide, step.id)
-        if (isLocked(guide, step)) throw new GuideError('invalid', 'This step opens when the canvas is approved.')
-        if (!isReady(guide, step)) throw new GuideError('invalid', 'This step is not filled in yet.')
+        if (isLocked(guide, step)) throw new GuideError('invalid', said('brand_guide_step_locked'))
+        if (!isReady(guide, step)) throw new GuideError('invalid', said('brand_guide_step_not_ready'))
         const answers: Record<string, Answer> = Object.fromEntries(step.fields.filter((f) => guide.answers[f.id] !== undefined).map((f) => [f.id, guide.answers[f.id]!]))
         return (await guides()).decide(guide.id, { stepId: step.id, answers, own: ownMark(guide, step), before: beforeMark(guide, step), tested: testHolds(guide, step), by: ctx.principal.id })
       },
@@ -241,8 +242,8 @@ export function createBrandGuideTools(deps: BrandGuideToolDeps = {}): ToolDescri
       handler: async (ctx, input) => {
         const { mime, dataB64 } = pictureInput.parse(input)
         const bytes = new Uint8Array(Buffer.from(dataB64, 'base64'))
-        if (bytes.byteLength === 0 || !MAGIC[mime](bytes)) throw new GuideError('invalid', 'This file is not a picture of the type it says it is.')
-        if (bytes.byteLength > GUIDE_PICTURE_MAX_BYTES) throw new GuideError('invalid', 'This picture is too large.')
+        if (bytes.byteLength === 0 || !MAGIC[mime](bytes)) throw new GuideError('invalid', said('brand_guide_picture_mismatch'))
+        if (bytes.byteLength > GUIDE_PICTURE_MAX_BYTES) throw new GuideError('invalid', said('brand_guide_picture_too_large'))
         return { pictureId: await (await guides()).addPicture({ mime, bytes }, ctx.principal.id) }
       },
     },
@@ -255,7 +256,7 @@ export function createBrandGuideTools(deps: BrandGuideToolDeps = {}): ToolDescri
       permission: read,
       handler: async (_ctx, input) => {
         const picture = await (await guides()).picture(pictureGetInput.parse(input).pictureId)
-        if (!picture) throw new GuideError('not_found', 'This picture does not exist.')
+        if (!picture) throw new GuideError('not_found', said('brand_guide_picture_missing'))
         return { mime: picture.mime, dataB64: Buffer.from(picture.bytes).toString('base64') }
       },
     },

@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto'
 import { error, json } from '@sveltejs/kit'
 import { z } from 'zod'
-import { pageHost, pageRefusal, toolErrorCode } from 'eigen-sdk/official'
+import { pageHost, pageRefusal, toolErrorCode, type ReaderRequestEvent } from 'eigen-sdk/official'
 import { GuideError } from '../../../guide/types'
+import { tr } from '../../../server/say'
 
 const GUIDE_STATUS: Record<GuideError['code'], number> = { invalid: 400, forbidden: 403, not_found: 404, unavailable: 503, upstream: 502 }
 
@@ -67,19 +68,24 @@ export async function executeBrandTool(
   }
 }
 
-export async function parseJsonBody(request: Request): Promise<unknown> {
+export async function parseJsonBody(reader: ReaderRequestEvent): Promise<unknown> {
   try {
-    return await request.json()
+    return await reader.request.json()
   } catch {
-    error(400, 'Invalid JSON')
+    error(400, await tr(reader, 'brand_body_not_json'))
   }
 }
 
 /** A brand.guide_* tool as the signed-in person, with the roles they really have. */
-export async function guideRoute(name: string, input: unknown, user: { id: string } | null | undefined): Promise<Response> {
-  if (!user) error(401, 'Sign in first.')
+export async function guideRoute(
+  name: string,
+  input: unknown,
+  reader: { request: Request; locals: { user?: { id: string } | null } },
+): Promise<Response> {
+  const user = reader.locals.user
+  if (!user) error(401, await tr(reader, 'brand_sign_in_first'))
   const member = await pageHost().member(user.id)
-  if (!member) error(403, 'You are not a member of this company.')
+  if (!member) error(403, await tr(reader, 'brand_not_member'))
   return executeBrandTool(name, input, user, member.roles)
 }
 

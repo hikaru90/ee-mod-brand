@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bindTestHost, TestActivations, TestToolRegistry } from 'eigen-sdk/official/test-kernel'
+import { bindTestHost, bindTestReaderLocale, TestActivations, TestToolRegistry } from 'eigen-sdk/official/test-kernel'
 import type { ToolContext } from 'eigen-sdk/official'
 import { BRAND_TOOL_NAMES, brandManifest } from './manifest'
 import { InMemoryBrandStore } from './store'
@@ -130,6 +130,22 @@ describe('brand tools through the kernel pipeline', () => {
     await expect(
       registry.execute('brand.set_create', { locale: 'en', context: validContext() }, agentPrincipal),
     ).rejects.toMatchObject({ code: 'permission_denied' })
+  })
+
+  it('words the refusal in the company’s language for an agent (German company → German)', async () => {
+    const { registry, activations } = wiredRegistry()
+    await activations.set('brand', true)
+    bindTestReaderLocale('en', { company: 'de' })
+    try {
+      await expect(
+        registry.execute('brand.set_create', { locale: 'en', context: validContext() }, agentPrincipal),
+      ).rejects.toMatchObject({
+        code: 'permission_denied',
+        message: 'Den Leitfaden ändert nur ein Mensch mit eigenem Klick, nicht orchestrator (agent). Bitte eine Person darum.',
+      })
+    } finally {
+      bindTestReaderLocale('en')
+    }
   })
 
   it('an agent CAN read guideline sets', async () => {

@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { pageHost } from 'eigen-sdk/official'
 import type { PageServerLoad } from 'eigen-sdk/official/ui/types'
 import { requireAdmin } from '../../../../auth'
+import { tr } from '../../../../server/say'
 
 /**
  * Visual editor surface (phase-2d M6, V8). Owner/admin only: loads one visual
@@ -12,11 +13,11 @@ import { requireAdmin } from '../../../../auth'
  * POST /api/brand/visual-sets/[id]/update -> brand.visual_set_update.
  */
 export const load = (async (event) => {
-  const user = await requireAdmin(event.locals.user)
+  const user = await requireAdmin(event.locals.user, event)
   const setId = z.string().uuid().safeParse(event.params.setId)
   if (!setId.success) {
     // A malformed id names no set: the same plain 404 as an unknown one.
-    error(404, 'Visual set not found')
+    error(404, await tr(event, 'brand_visual_set_missing'))
   }
   const set = (await pageHost().run(
     'brand.visual_set_get',
@@ -36,7 +37,7 @@ export const load = (async (event) => {
   } | null
 
   if (!set) {
-    error(404, 'Visual set not found')
+    error(404, await tr(event, 'brand_visual_set_missing'))
   }
   return { set }
 }) satisfies PageServerLoad

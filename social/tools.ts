@@ -20,6 +20,7 @@ import {
   type SocialActor,
   type SocialPost,
 } from './types'
+import { said } from '../said'
 
 /**
  * Kernel tools for Brand › Social (Contribute 6ff283ef): the assistant drafts
@@ -138,7 +139,7 @@ export function createBrandSocialTools(deps: BrandSocialToolDeps = {}): ToolDesc
       handler: async (_ctx, input) => {
         const { postId } = getInput.parse(input)
         const post = await posts().get(postId)
-        if (!post) throw new SocialPostError('not_found', `No social post ${postId}.`)
+        if (!post) throw new SocialPostError('not_found', said('brand_social_no_post', { id: postId }))
         return withHref(post)
       },
     },

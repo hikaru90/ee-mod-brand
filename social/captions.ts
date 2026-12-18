@@ -4,6 +4,7 @@ import { extractChatContent, isLlmNotConfigured, llmHttpStatus, parseLlmJsonPayl
 import { brandContext } from '../context'
 import { resolveBrandVoice, type BrandVoice as Voice, type VoiceSource } from '../voice'
 import { NETWORK_CAPTION_LIMITS, SOCIAL_NETWORK_LABELS, SocialPostError, socialFormat, type SocialNetwork, type SocialPost } from './types'
+import { said, say } from '../said'
 
 /**
  * "Suggest captions" (Contribute 6ff283ef): three caption variants per target
@@ -21,8 +22,7 @@ export const CAPTION_VARIANTS = 3
 
 export { NETWORK_CAPTION_LIMITS }
 
-export const NO_PROVIDER_MESSAGE =
-  'The company has no AI provider set up yet, so captions can’t be suggested. The owner sets one up under Settings → AI provider.'
+export const NO_PROVIDER_MESSAGE = say(said('brand_social_no_ai'), 'en')
 
 export type CaptionChat = (input: {
   userId: string
@@ -46,7 +46,7 @@ export type CaptionSuggestions = {
 function describePost(post: SocialPost) {
   if (post.source === 'graphic' && post.graphic && post.format) {
     const f = socialFormat(post.format)
-    return { kind: `branded graphic, ${f.label} (${f.ratio})`, copy_on_the_graphic: post.graphic }
+    return { kind: `branded graphic, ${f.promptName} (${f.ratio})`, copy_on_the_graphic: post.graphic }
   }
   const videos = post.media.filter((m) => m.mime.startsWith('video/')).length
   const kind = post.media.length === 0 ? 'text only (no image or video)' : videos > 0 ? 'video' : post.media.length > 1 ? `carousel of ${post.media.length} images` : 'single image'
@@ -119,10 +119,10 @@ export function parseCaptionOutput(response: unknown, networks: readonly SocialN
 }
 
 function gatewayError(err: unknown): unknown {
-  if (isLlmNotConfigured(err)) return new SocialPostError('unavailable', NO_PROVIDER_MESSAGE, { cause: err })
+  if (isLlmNotConfigured(err)) return new SocialPostError('unavailable', said('brand_social_no_ai'), { cause: err })
   const status = llmHttpStatus(err)
   if (status !== null) {
-    return new SocialPostError('upstream', `The company’s AI provider refused the request (HTTP ${status}); try again later.`, { cause: err })
+    return new SocialPostError('upstream', said('brand_social_ai_refused', { status }), { cause: err })
   }
   return err
 }
@@ -132,10 +132,10 @@ export async function suggestCaptions(
   input: { postId: string; userId: string; networks?: SocialNetwork[]; locale?: string; brief?: string },
 ): Promise<CaptionSuggestions> {
   const post = await deps.posts.get(input.postId)
-  if (!post) throw new SocialPostError('not_found', `No social post ${input.postId}.`)
+  if (!post) throw new SocialPostError('not_found', said('brand_social_no_post', { id: input.postId }))
   const networks = input.networks?.length ? [...new Set(input.networks)] : post.networks
   const stray = networks.filter((n) => !post.networks.includes(n))
-  if (stray.length) throw new SocialPostError('invalid', `The post does not target: ${stray.join(', ')}.`)
+  if (stray.length) throw new SocialPostError('invalid', said('brand_social_not_targeted', { networks: stray.join(', ') }))
 
   const voice = await resolveBrandVoice(deps.brand, input.locale, (message) => new SocialPostError('invalid', message), 'captions')
   const messages = buildCaptionMessages(post, networks, voice, input.brief?.trim() || undefined)
@@ -154,7 +154,7 @@ export async function suggestCaptions(
       console.warn('[brand.social_caption_suggest] attempt failed', { attempt, error: lastError.slice(0, 200) })
     }
   }
-  throw new SocialPostError('upstream', `The AI’s captions couldn’t be read (${CAPTION_MAX_ATTEMPTS} tries: ${lastError}). Try again.`)
+  throw new SocialPostError('upstream', said('brand_social_ai_unreadable', { tries: CAPTION_MAX_ATTEMPTS, detail: lastError }))
 }
 
 /** The live gateway call: on the company's AI provider, attributed to whoever asked. */

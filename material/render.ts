@@ -3,6 +3,7 @@ import { requireBrowserExecutable, type BrowserProbe } from '../extract/capture'
 import { BrowserUnavailableError } from '../extract/capture-errors'
 import { MERCH_EXPORT_DPI, exportOf, type MaterialFormat } from './formats'
 import { MaterialError } from './types'
+import { said, say } from '../said'
 
 /**
  * The material page (document.ts) through the server's headless browser — the
@@ -14,8 +15,7 @@ import { MaterialError } from './types'
  * did not load fails the export loud rather than printing in a stand-in face.
  */
 
-export const MATERIAL_BROWSER_UNAVAILABLE =
-  'Exporting brand material needs a browser on the server, and this install doesn’t have one.'
+export const MATERIAL_BROWSER_UNAVAILABLE = say(said('brand_material_no_browser'), 'en')
 
 const RENDER_TIMEOUT_MS = 30_000
 const CSS_PX_PER_MM = 96 / 25.4
@@ -55,7 +55,7 @@ async function executable(probe: BrowserProbe | undefined): Promise<string> {
   try {
     return await requireBrowserExecutable(probe)
   } catch (err) {
-    if (err instanceof BrowserUnavailableError) throw new MaterialError('unavailable', MATERIAL_BROWSER_UNAVAILABLE, { cause: err })
+    if (err instanceof BrowserUnavailableError) throw new MaterialError('unavailable', said('brand_material_no_browser'), { cause: err })
     throw err
   }
 }
@@ -93,7 +93,7 @@ export async function renderMaterial(html: string, format: MaterialFormat, deps:
       return out
     }, deps.fonts ?? [])
     if (missing.length) {
-      throw new MaterialError('upstream', `The style’s font ${missing.join(', ')} could not be loaded for the export. Try again in a moment.`)
+      throw new MaterialError('upstream', said('brand_material_font_failed', { fonts: missing.join(', ') }))
     }
     if (out.kind === 'pdf') {
       const bytes = await page.pdf({ width: `${format.width}mm`, height: `${format.height}mm`, printBackground: true, preferCSSPageSize: true })

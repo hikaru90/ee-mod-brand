@@ -18,6 +18,7 @@ import {
   type BrandGuide,
   type JudgeRoundInput,
 } from './store'
+import { said, saying } from '../said'
 
 /**
  * Kernel tools for the design-system extraction judge loop (phase-2d M2).
@@ -55,9 +56,9 @@ export type BrandExtractToolDeps = {
 function requireHuman(ctx: ToolContext): void {
   // The person's own click: the brain acting for them (CB3) does not count (G8).
   if (!isDirectHuman(ctx.principal)) {
-    throw toolError(
-      'permission_denied',
-      `brand extraction requires a human principal (G8); principal ${ctx.principal.id} is ${ctx.principal.kind}${ctx.principal.via ? ` via the ${ctx.principal.via}` : ''}`,
+    throw saying(
+      (text) => toolError('permission_denied', text),
+      said('brand_human_only_extract', { principal: ctx.principal.id, kind: ctx.principal.kind }),
     )
   }
 }

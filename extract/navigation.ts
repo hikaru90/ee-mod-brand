@@ -6,6 +6,8 @@
  * client-rendered styles land before the computed-style census.
  */
 
+import { carry, englishOf, said } from '../said'
+
 export const NAVIGATION_POLICY = {
   waitUntil: 'load',
   timeoutMs: 30_000,
@@ -24,10 +26,9 @@ export class CaptureNavigationError extends Error {
   readonly url: string
 
   constructor(url: string, cause: unknown) {
-    super(
-      `We couldn't open ${url}: the site didn't finish loading within ${NAVIGATION_POLICY.timeoutMs / 1000} seconds. Check that it opens in a browser and try again, or upload your brand guide instead.`,
-      { cause },
-    )
+    const message = said('brand_capture_navigation', { url, seconds: NAVIGATION_POLICY.timeoutMs / 1000 })
+    super(englishOf(message), { cause })
+    carry(this, message)
     this.name = 'CaptureNavigationError'
     this.url = url
   }

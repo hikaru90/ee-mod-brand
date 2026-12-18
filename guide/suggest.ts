@@ -5,6 +5,7 @@ import { brandContext } from '../context'
 import { writtenSoFar, type Guide } from './progress'
 import { judgeTexts, type GuideDecide } from './review'
 import { GuideError } from './types'
+import { said } from '../said'
 
 /**
  * Suggestions for a step's answer: the language model writes three from what the company wrote
@@ -21,7 +22,7 @@ export type Suggestion = { text: string; verdict: string }
 const LANGUAGE: Record<Locale, string> = { en: 'English', de: 'German (address the company’s team as „ihr“ only if you must address anyone; write the sentences in the „wir“ form)' }
 
 export function suggestMessages(guide: Guide, step: Step, locale: Locale): ChatMessage[] {
-  if (!step.suggest) throw new GuideError('invalid', `There is nothing to suggest for "${step.title.en}".`)
+  if (!step.suggest) throw new GuideError('invalid', said('brand_guide_nothing_to_suggest', { step: step.title }))
   const system = [
     'You help a company write its brand guideline. You write suggestions; a person chooses and changes them.',
     `Write ${step.suggest.task}.`,
@@ -44,7 +45,7 @@ export function suggestMessages(guide: Guide, step: Step, locale: Locale): ChatM
  * tip for what the decision model found into account. It keeps their content; it never decides.
  */
 export function sharpenMessages(guide: Guide, step: Step, locale: Locale, answer: string, tip: string | null): ChatMessage[] {
-  if (!step.suggest) throw new GuideError('invalid', `There is nothing to sharpen for "${step.title.en}".`)
+  if (!step.suggest) throw new GuideError('invalid', said('brand_guide_nothing_to_sharpen', { step: step.title }))
   const system = [
     'You help a company write its brand guideline. A person wrote the answer below; you show them how it could read sharper. They choose whether to take it.',
     `The answer is ${step.suggest.task}.`,
@@ -84,7 +85,7 @@ export async function suggestTexts(
     const judged = await judgeTexts(deps.decide, input.guide, input.step, texts, input.userId)
     return judged.sort((a, b) => Number(b.verdict === 'good') - Number(a.verdict === 'good'))
   }
-  throw new GuideError('upstream', `The AI’s suggestions couldn’t be read (${ATTEMPTS} tries: ${lastError.slice(0, 200)}). Try again.`)
+  throw new GuideError('upstream', said('brand_guide_ai_unreadable', { tries: ATTEMPTS, detail: lastError.slice(0, 200) }))
 }
 
 /** Live: on the company's AI provider, attributed to whoever asked. */

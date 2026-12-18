@@ -1,3 +1,4 @@
+import { carry, englishOf, type Said } from '../said'
 import { z } from 'zod'
 
 /**
@@ -41,12 +42,13 @@ export const SOCIAL_STATUS_TONE: Record<SocialPostStatus, string> = {
   posted: '#2e6b43',
 }
 
-/** The social aspect ratios a branded graphic is drawn at (pixels of the exported PNG). */
+/** The social aspect ratios a branded graphic is drawn at (pixels of the exported PNG). `promptName` is the
+ * format's English name in the caption prompt (the AI's input, never shown; the page names it from the catalog). */
 export const SOCIAL_FORMATS = [
-  { id: 'square', label: 'Square', ratio: '1:1', width: 1080, height: 1080 },
-  { id: 'portrait', label: 'Portrait', ratio: '4:5', width: 1080, height: 1350 },
-  { id: 'story', label: 'Story / Reel', ratio: '9:16', width: 1080, height: 1920 },
-  { id: 'landscape', label: 'Link / landscape', ratio: '1.91:1', width: 1200, height: 628 },
+  { id: 'square', promptName: 'Square', ratio: '1:1', width: 1080, height: 1080 },
+  { id: 'portrait', promptName: 'Portrait', ratio: '4:5', width: 1080, height: 1350 },
+  { id: 'story', promptName: 'Story / Reel', ratio: '9:16', width: 1080, height: 1920 },
+  { id: 'landscape', promptName: 'Link / landscape', ratio: '1.91:1', width: 1200, height: 628 },
 ] as const
 export type SocialFormatId = (typeof SOCIAL_FORMATS)[number]['id']
 export type SocialFormat = (typeof SOCIAL_FORMATS)[number]
@@ -209,10 +211,11 @@ export type SocialActor = { kind: 'user'; userId: string } | { kind: 'agent'; id
 export class SocialPostError extends Error {
   constructor(
     readonly code: 'not_found' | 'invalid' | 'unavailable' | 'upstream',
-    message: string,
+    message: string | Said,
     options?: { cause?: unknown },
   ) {
-    super(message, options)
+    super(englishOf(message), options)
+    carry(this, message)
     this.name = 'SocialPostError'
   }
 }

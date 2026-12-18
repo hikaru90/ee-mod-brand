@@ -2,6 +2,7 @@ import type { MaterialFormat } from './formats'
 import { brandFontFamilies } from 'eigen-sdk/official/brand-theme'
 import { SYSTEM_SCOPE_ATTR, systemScopeCss } from '../system/component-set'
 import { MaterialError, type MaterialCopy } from './types'
+import { said } from '../said'
 
 /**
  * One piece of brand material as a self-contained, print-ready HTML page at
@@ -62,7 +63,7 @@ function checkTokens(style: MaterialStyle, mode: 'light' | 'dark'): void {
   const tokens = mode === 'dark' ? { ...style.cssVars, ...(style.darkCssVars ?? {}) } : style.cssVars
   for (const token of REQUIRED_MATERIAL_TOKENS) {
     if (!tokens[token]?.trim()) {
-      throw new MaterialError('invalid', `The active style has no ${token} token, which brand material is drawn with.`)
+      throw new MaterialError('invalid', said('brand_material_no_token', { token }))
     }
   }
 }

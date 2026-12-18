@@ -19,6 +19,7 @@ import {
   type UpdatePostInput,
   type UploadPostFields,
 } from './types'
+import { said } from '../said'
 
 /**
  * The social post library (Brand › Social). The store owns the post rules so
@@ -62,22 +63,22 @@ function keepTargeted(captions: SocialCaptions, networks: readonly SocialNetwork
 }
 
 function notFound(postId: string): never {
-  throw new SocialPostError('not_found', `No social post ${postId}.`)
+  throw new SocialPostError('not_found', said('brand_social_no_post', { id: postId }))
 }
 
 /** Applies a parsed patch to a post (shared by both stores). */
 function patched(post: SocialPost, input: ReturnType<typeof updatePostInputSchema.parse>, now: string): SocialPost {
   if (post.source === 'upload' && (input.graphic !== undefined || input.format !== undefined)) {
-    throw new SocialPostError('invalid', 'An uploaded post has no graphic or format to change; its files stay as uploaded.')
+    throw new SocialPostError('invalid', said('brand_social_upload_fixed'))
   }
   const networks = input.networks ?? post.networks
   const subreddit = input.subreddit === undefined ? post.subreddit : input.subreddit
   if (input.subreddit && !networks.includes('reddit')) {
-    throw new SocialPostError('invalid', 'A subreddit belongs to a post that targets Reddit.')
+    throw new SocialPostError('invalid', said('brand_social_subreddit_reddit'))
   }
   if (input.captions) {
     const stray = Object.keys(input.captions).filter((n) => !networks.includes(n as SocialNetwork))
-    if (stray.length) throw new SocialPostError('invalid', `Captions for networks the post does not target: ${stray.join(', ')}.`)
+    if (stray.length) throw new SocialPostError('invalid', said('brand_social_captions_stray', { networks: stray.join(', ') }))
   }
   return {
     ...post,
@@ -96,12 +97,12 @@ function patched(post: SocialPost, input: ReturnType<typeof updatePostInputSchem
 
 /** The guards both stores share for setMedia: an uploaded post, kept ids belong to it, no id twice. No files is allowed (owner wish f841cf30: a post without an image). */
 function checkSlots(post: SocialPost, slots: readonly MediaSlot[]): void {
-  if (post.source !== 'upload') throw new SocialPostError('invalid', 'A branded graphic has no uploaded files; only uploaded posts take media.')
+  if (post.source !== 'upload') throw new SocialPostError('invalid', said('brand_social_graphic_no_files'))
   const seen = new Set<string>()
   for (const s of slots) {
     if (!('keep' in s)) continue
-    if (!post.media.some((m) => m.id === s.keep)) throw new SocialPostError('not_found', `No file ${s.keep} on social post ${post.id}.`)
-    if (seen.has(s.keep)) throw new SocialPostError('invalid', `File ${s.keep} is listed twice.`)
+    if (!post.media.some((m) => m.id === s.keep)) throw new SocialPostError('not_found', said('brand_social_no_file_on_post', { file: s.keep, post: post.id }))
+    if (seen.has(s.keep)) throw new SocialPostError('invalid', said('brand_social_file_twice', { id: s.keep }))
     seen.add(s.keep)
   }
 }

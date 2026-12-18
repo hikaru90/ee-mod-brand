@@ -3,10 +3,11 @@ import { liveSocial, socialJson } from '../../../../../../server/social'
 import { personActor } from '../../../../../../social/http'
 
 /** GET: an uploaded post's file (inline; ?download=1 saves it under its name). */
-export const GET: RequestHandler = async ({ locals, params, url }) => {
-  personActor(locals.user)
+export const GET: RequestHandler = async ({ locals, params, url, request }) => {
+  await personActor({ request, locals })
   let file: { media: { mime: string; name: string }; bytes: Uint8Array } | undefined
   const failed = await socialJson(
+    { request, locals },
     `Loading the media ${params.id} of a social post (Brand › Social)`,
     async () => {
       file = await (await liveSocial().media()).readMedia(params.id)

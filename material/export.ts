@@ -5,6 +5,7 @@ import { materialDocument, materialFontFamilies, type MaterialLogo } from './doc
 import { exportOf, formatById, type MaterialFormat } from './formats'
 import { renderMaterial, type RenderDeps, type RenderedMaterial } from './render'
 import { checkCopyFor, materialExportInputSchema, MaterialError, type MaterialExportInput } from './types'
+import { said, say } from '../said'
 
 /**
  * Export one piece of brand material, print-ready (Contribute 288dc1d2): the
@@ -40,7 +41,7 @@ export type MaterialExport = {
   bytes: Uint8Array
 }
 
-export const NO_ACTIVE_STYLE_MESSAGE = 'No style is active yet: choose one under Brand first.'
+export const NO_ACTIVE_STYLE_MESSAGE = say(said('brand_material_no_style'), 'en')
 
 /** `<headline>-<format>.<ext>`: letters and digits of any script, dashes between. */
 export function materialFileName(headline: string, format: MaterialFormat, extension: string): string {
@@ -68,7 +69,7 @@ export async function exportMaterial(deps: MaterialExportDeps, raw: MaterialExpo
     ...(input.cta ? { cta: input.cta } : {}),
   })
   const style = await deps.visualSets.findActiveVisualSet()
-  if (!style) throw new MaterialError('not_found', NO_ACTIVE_STYLE_MESSAGE)
+  if (!style) throw new MaterialError('not_found', said('brand_material_no_style'))
   const logo = input.logo ? await deps.logo() : null
   const fonts = materialFontFamilies(style.cssVars)
   const fontCss = await (deps.fontCss ?? liveFontCss)(fonts)

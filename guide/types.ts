@@ -1,3 +1,4 @@
+import { carry, englishOf, type Said } from '../said'
 import { z } from 'zod'
 import { STEPS, STEP_IDS, type Answer, type Field } from './steps'
 
@@ -6,10 +7,11 @@ import { STEPS, STEP_IDS, type Answer, type Field } from './steps'
 export class GuideError extends Error {
   constructor(
     readonly code: 'invalid' | 'forbidden' | 'not_found' | 'unavailable' | 'upstream',
-    message: string,
+    message: string | Said,
     options?: { cause?: unknown },
   ) {
-    super(message, options)
+    super(englishOf(message), options)
+    carry(this, message)
     this.name = 'GuideError'
   }
 }

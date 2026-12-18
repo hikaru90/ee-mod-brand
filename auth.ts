@@ -1,14 +1,15 @@
 import { error, redirect } from '@sveltejs/kit'
-import { pageHost } from 'eigen-sdk/official'
+import { pageHost, readerLocale, type ReaderRequestEvent } from 'eigen-sdk/official'
+import { brandServerMessages as m } from './server-messages'
 
 /**
  * Who may open Brand's owner/admin pages and endpoints (the core's requireAdmin and isUserAdmin, through
  * the SDK's page host: the member a signed-in user is, with their company role). Signed out → /login;
- * signed in but not owner or admin → 403. Nothing else is decided here; the tools check again.
+ * signed in but not owner or admin → 403 (in the reader's language). Nothing else is decided here; the tools check again.
  */
-export async function requireAdmin<U extends { id: string }>(user: U | null | undefined): Promise<U> {
+export async function requireAdmin<U extends { id: string }>(user: U | null | undefined, reader: ReaderRequestEvent): Promise<U> {
   if (!user) redirect(302, '/login')
-  if (!(await isAdmin(user.id))) error(403, 'Forbidden')
+  if (!(await isAdmin(user.id))) error(403, m.t('brand_admins_only', await readerLocale(reader)))
   return user
 }
 

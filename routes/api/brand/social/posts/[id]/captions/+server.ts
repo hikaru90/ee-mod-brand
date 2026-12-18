@@ -18,8 +18,8 @@ const body = z
  * the provider failing → 502.
  */
 export const POST: RequestHandler = ({ locals, params, request }) =>
-  socialJson(`Suggesting captions for the social post ${params.id} (Brand › Social)`, async () => {
-    const actor = personActor(locals.user)
+  socialJson({ request, locals }, `Suggesting captions for the social post ${params.id} (Brand › Social)`, async () => {
+    const actor = await personActor({ request, locals })
     const b = body.parse(await readJson(request))
     return liveSocial().suggest({ postId: params.id, userId: actor.userId, ...b })
   })

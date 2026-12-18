@@ -10,7 +10,7 @@ import { requireAdmin } from '../../../auth'
  * no activation step.
  */
 export const load = (async (event) => {
-  const user = await requireAdmin(event.locals.user)
+  const user = await requireAdmin(event.locals.user, event)
   const sessionId = event.url.searchParams.get('session')
   if (!sessionId) return { initial: null }
 

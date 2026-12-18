@@ -13,6 +13,7 @@ import {
   type BrandStore,
   type CreateSetInput,
 } from './store'
+import { localizedTools, said, saying } from './said'
 
 /**
  * Kernel tool descriptors over the BrandStore (phase-2c M2: guideline
@@ -44,9 +45,9 @@ export type BrandToolDeps = {
 function requireHuman(ctx: ToolContext): void {
   // The person's own click: the brain acting for them (CB3) does not count (G8).
   if (!isDirectHuman(ctx.principal)) {
-    throw toolError(
-      'permission_denied',
-      `brand guideline mutation requires a human principal (G8); principal ${ctx.principal.id} is ${ctx.principal.kind}${ctx.principal.via ? ` via the ${ctx.principal.via}` : ''}`,
+    throw saying(
+      (text) => toolError('permission_denied', text),
+      said('brand_human_only_guideline', { principal: ctx.principal.id, kind: ctx.principal.kind }),
     )
   }
 }
@@ -106,7 +107,7 @@ export function createBrandTools(deps: BrandToolDeps = {}): ToolDescriptor[] {
   const mutationPermission = { roles: ['admin'] }
   const readPermission = { roles: ['admin', 'agent'] }
 
-  return [
+  return localizedTools([
     ...createBrandExtractTools(deps.extract ?? {}),
     ...createBrandSelectionTools({ store, ...(deps.selection ?? {}) }),
     ...createBrandSocialTools({ brand: store, ...(deps.social ?? {}) }),
@@ -250,5 +251,5 @@ export function createBrandTools(deps: BrandToolDeps = {}): ToolDescriptor[] {
         return store.addGlossaryEntry(glossaryAddInput.parse(input))
       },
     },
-  ]
+  ])
 }

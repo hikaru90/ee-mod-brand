@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { isDirectHuman, toolError, type ToolContext, type ToolDescriptor } from 'eigen-sdk/official'
 import { defaultBrandStore, type BrandStore, type BrandVisualSet } from '../store'
 import { loadPickerIndex, pickerIndexSourceFromEnv, toVisualSetVars, type PickerTree } from '../taxonomy/load-index'
+import { said, saying } from '../said'
 
 /**
  * The brand picker's "Choose this style" (plan/phase-brand-picker.md §3.3): one
@@ -25,10 +26,7 @@ const pickerChooseInput = z.object({ nodeId: z.string().min(1) })
 
 function requireOwnerHuman(ctx: ToolContext): void {
   if (!isDirectHuman(ctx.principal) || !ctx.principal.roles.includes('owner')) {
-    throw toolError(
-      'permission_denied',
-      `choosing the company style is the owner's own click; principal ${ctx.principal.id} (${ctx.principal.kind}) is not the owner`,
-    )
+    throw saying((text) => toolError('permission_denied', text), said('brand_picker_owner_only'))
   }
 }
 
@@ -49,9 +47,9 @@ export function createBrandPickerChooseTool(deps: BrandPickerToolDeps = {}): Too
       requireOwnerHuman(ctx)
       const { nodeId } = pickerChooseInput.parse(input)
       const node = pickerIndex().get(nodeId)
-      if (!node) throw toolError('invalid_input', `unknown brand picker node "${nodeId}"`)
+      if (!node) throw saying((text) => toolError('invalid_input', text), said('brand_picker_unknown_node', { id: nodeId }))
       if (node.level !== 'variant') {
-        throw toolError('invalid_input', `brand picker node "${nodeId}" is a ${node.level}; only a final-level style can be chosen`)
+        throw saying((text) => toolError('invalid_input', text), said('brand_picker_not_final', { name: node.name }))
       }
       const draft = await store.createVisualSet({
         name: node.name,

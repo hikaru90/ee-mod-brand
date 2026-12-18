@@ -4,6 +4,8 @@ import { liveMaterialChat, suggestMaterialTexts } from '../../../../../material/
 import { MaterialError, materialTextInputSchema } from '../../../../../material/types'
 import { materialFailure } from '../../../../../server/material'
 import { defaultBrandStore } from '../../../../../store'
+import { tr } from '../../../../../server/say'
+import { said } from '../../../../../said'
 
 /**
  * POST { formatId, brief?, locale? }: three copy variants for the piece in
@@ -11,14 +13,14 @@ import { defaultBrandStore } from '../../../../../store'
  * nothing. No AI provider → 503 with a plain sentence; the provider failing → 502.
  */
 export const POST: RequestHandler = async ({ locals, request }) => {
-  if (!locals.user) error(401, 'Sign in first.')
+  if (!locals.user) error(401, await tr({ request, locals }, 'brand_sign_in_first'))
   const attempted = 'Writing texts for brand material (Brand › Material)'
   try {
     let body: unknown
     try {
       body = await request.json()
     } catch {
-      throw new MaterialError('invalid', 'The request body is not JSON.')
+      throw new MaterialError('invalid', said('brand_body_not_json'))
     }
     const i = materialTextInputSchema.parse(body)
     return json(
@@ -28,7 +30,7 @@ export const POST: RequestHandler = async ({ locals, request }) => {
       ),
     )
   } catch (err) {
-    const refused = materialFailure(attempted, err)
+    const refused = await materialFailure({ request, locals }, attempted, err)
     if (refused) return refused
     throw err
   }

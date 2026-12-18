@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto'
 import { error, json } from '@sveltejs/kit'
 import { z } from 'zod'
-import { pageHost, pageRefusal } from 'eigen-sdk/official'
+import { pageHost, pageRefusal, type ReaderRequestEvent } from 'eigen-sdk/official'
 import { kernelProblemOf } from '../handler'
 import { BrowserUnavailableError, CaptureNavigationError } from '../../../../extract/capture-errors'
 import { GuideUploadError } from '../../../../extract/guide'
+import { tr } from '../../../../server/say'
 
 /**
  * Route-side executor for the brand extraction tools (phase-2d M2).
@@ -125,10 +126,10 @@ export function guideUploadErrorResponse(err: GuideUploadError, ctx: ExtractCtx)
   )
 }
 
-export async function parseJsonBody(request: Request): Promise<unknown> {
+export async function parseJsonBody(reader: ReaderRequestEvent): Promise<unknown> {
   try {
-    return await request.json()
+    return await reader.request.json()
   } catch {
-    error(400, 'Invalid JSON')
+    error(400, await tr(reader, 'brand_body_not_json'))
   }
 }

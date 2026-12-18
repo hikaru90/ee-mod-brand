@@ -3,6 +3,7 @@ import { z } from 'zod'
 import type { RequestHandler } from 'eigen-sdk/official/ui/types'
 import { requireAdmin } from '../../../../../../../auth'
 import { defaultBrandExtractionStore } from '../../../../../../../extract/store'
+import { tr } from '../../../../../../../server/say'
 
 const sessionIdSchema = z.string().uuid()
 
@@ -13,11 +14,11 @@ const sessionIdSchema = z.string().uuid()
  * viewer refuses a sandboxed document — same rule as Drive's preview).
  */
 export const GET: RequestHandler = async (event) => {
-  await requireAdmin(event.locals.user)
+  await requireAdmin(event.locals.user, event)
   const sessionId = sessionIdSchema.safeParse(event.params.id)
-  if (!sessionId.success) error(400, 'sessionId must be a uuid')
+  if (!sessionId.success) error(400, await tr(event, 'brand_id_not_uuid', { field: 'sessionId' }))
   const guide = await defaultBrandExtractionStore().getGuide(sessionId.data)
-  if (!guide) error(404, 'This extraction session has no brand guide.')
+  if (!guide) error(404, await tr(event, 'brand_extract_no_guide'))
   const bytes = Buffer.from(guide.base64, 'base64')
   return new Response(new Uint8Array(bytes), {
     headers: {

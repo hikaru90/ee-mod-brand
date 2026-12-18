@@ -4,6 +4,7 @@ import type { PageServerLoad } from 'eigen-sdk/official/ui/types'
 import { roleOf } from '../../../auth'
 import { pickerTree } from '../../../server/picker'
 import { defaultBrandStore } from '../../../store'
+import { tr } from '../../../server/say'
 
 /**
  * The brand picker (plan/phase-brand-picker.md §3.3): drill down the
@@ -12,7 +13,8 @@ import { defaultBrandStore } from '../../../store'
  * may choose (`canChoose`, enforced again by POST /api/brand/picker/choose).
  * Brand is a system module (always on): no activation step precedes the picker.
  */
-export const load = (async ({ locals, url, parent }) => {
+export const load = (async (event) => {
+  const { locals, url, parent } = event
   // Layout loads finish inside the request before this load may redirect (round 6 X3b).
   await parent()
   const user = locals.user
@@ -21,7 +23,7 @@ export const load = (async ({ locals, url, parent }) => {
   const tree = pickerTree()
   const styleId = url.searchParams.get('style')
   const current = styleId === null ? null : tree.get(styleId)
-  if (styleId !== null && current === null) error(404, `Unknown style "${styleId}"`)
+  if (styleId !== null && current === null) error(404, await tr(event, 'brand_style_unknown', { id: styleId }))
 
   const toCard = (n: (typeof tree.nodes)[number]): PickerCard => {
     if (!n.preview) throw new Error(`picker node "${n.id}" has no preview`) // validated at load; narrows the type

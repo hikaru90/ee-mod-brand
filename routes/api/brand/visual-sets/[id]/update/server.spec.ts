@@ -13,7 +13,7 @@ const { executeMock, requireAdminMock } = vi.hoisted(() => ({
 vi.mock('../../../../../../auth', () => ({ requireAdmin: requireAdminMock }))
 vi.mock('../../../handler', () => ({
   executeBrandTool: executeMock,
-  parseJsonBody: async (request: Request) => request.json(),
+  parseJsonBody: async (reader: { request: Request }) => reader.request.json(),
 }))
 
 const { GET, POST } = await import('./+server')

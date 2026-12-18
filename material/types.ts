@@ -1,3 +1,4 @@
+import { carry, englishOf, said, type Said } from '../said'
 import { z } from 'zod'
 import { MATERIAL_FORMAT_IDS, type MaterialFormat } from './formats'
 
@@ -12,10 +13,11 @@ export const MATERIAL_COPY_LIMITS = { headline: 90, body: 300, cta: 40, slogan: 
 export class MaterialError extends Error {
   constructor(
     readonly code: 'not_found' | 'invalid' | 'unavailable' | 'upstream',
-    message: string,
+    message: string | Said,
     options?: { cause?: unknown },
   ) {
-    super(message, options)
+    super(englishOf(message), options)
+    carry(this, message)
     this.name = 'MaterialError'
   }
 }
@@ -37,10 +39,10 @@ export const materialCopySchema = z
 export function checkCopyFor(format: MaterialFormat, copy: MaterialCopy): MaterialCopy {
   if (format.kind !== 'merch') return copy
   if (copy.body || copy.cta) {
-    throw new MaterialError('invalid', 'Merch carries only a slogan (the headline): leave body and cta out.')
+    throw new MaterialError('invalid', said('brand_material_merch_slogan'))
   }
   if (copy.headline.length > MATERIAL_COPY_LIMITS.slogan) {
-    throw new MaterialError('invalid', `A merch slogan has at most ${MATERIAL_COPY_LIMITS.slogan} characters.`)
+    throw new MaterialError('invalid', said('brand_material_slogan_max', { max: MATERIAL_COPY_LIMITS.slogan }))
   }
   return { headline: copy.headline }
 }

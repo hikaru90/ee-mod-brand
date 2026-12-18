@@ -1,0 +1,34 @@
+[
+  {
+    "text": "Brand color as OKLCH components",
+    "reason": "part of the seed shape embedded in the extraction prompt (style-format/seeds.ts SEED_SHAPE_DESCRIPTION): the AI model's input, never shown to a person"
+  },
+  {
+    "text": "hue tinting the neutral gray ramp",
+    "reason": "part of the seed shape embedded in the extraction prompt (style-format/seeds.ts SEED_SHAPE_DESCRIPTION): the AI model's input, never shown to a person"
+  },
+  {
+    "text": "degrees between derived chart hues; null means the fixed 24-degree default",
+    "reason": "part of the seed shape embedded in the extraction prompt (style-format/seeds.ts SEED_SHAPE_DESCRIPTION): the AI model's input, never shown to a person"
+  },
+  {
+    "text": "SIL Open Font License family names only",
+    "reason": "part of the seed shape embedded in the extraction prompt (style-format/seeds.ts SEED_SHAPE_DESCRIPTION): the AI model's input, never shown to a person"
+  },
+  {
+    "text": "modular scale ratio, values > 1",
+    "reason": "part of the seed shape embedded in the extraction prompt (style-format/seeds.ts SEED_SHAPE_DESCRIPTION): the AI model's input, never shown to a person"
+  },
+  {
+    "text": "fluid clamp viewport range in px",
+    "reason": "part of the seed shape embedded in the extraction prompt (style-format/seeds.ts SEED_SHAPE_DESCRIPTION): the AI model's input, never shown to a person"
+  },
+  {
+    "text": "CSS length, e.g. \"0.5rem\"",
+    "reason": "part of the seed shape embedded in the extraction prompt (style-format/seeds.ts SEED_SHAPE_DESCRIPTION): the AI model's input, never shown to a person"
+  },
+  {
+    "text": "0 means no grain overlay token",
+    "reason": "part of the seed shape embedded in the extraction prompt (style-format/seeds.ts SEED_SHAPE_DESCRIPTION): the AI model's input, never shown to a person"
+  }
+]

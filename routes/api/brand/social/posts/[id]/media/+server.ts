@@ -9,8 +9,8 @@ import { parseMediaForm, personActor, readJson } from '../../../../../../../soci
  * PUT JSON { mediaIds }: the new order — brand.social_media_reorder.
  */
 export const POST: RequestHandler = ({ locals, params, request }) =>
-  socialJson(`Adding files to the social post ${params.id} (Brand › Social)`, async () => {
-    personActor(locals.user)
+  socialJson({ request, locals }, `Adding files to the social post ${params.id} (Brand › Social)`, async () => {
+    await personActor({ request, locals })
     const { files, at } = await parseMediaForm(await request.formData())
     return (await liveSocial().media()).addMedia(params.id, files, at)
   })
@@ -18,8 +18,8 @@ export const POST: RequestHandler = ({ locals, params, request }) =>
 const reorderBody = z.object({ mediaIds: z.array(z.string().uuid()).min(1) }).strict()
 
 export const PUT: RequestHandler = ({ locals, params, request }) =>
-  socialJson(`Reordering the files of the social post ${params.id} (Brand › Social)`, async () => {
-    personActor(locals.user)
+  socialJson({ request, locals }, `Reordering the files of the social post ${params.id} (Brand › Social)`, async () => {
+    await personActor({ request, locals })
     const { mediaIds } = reorderBody.parse(await readJson(request))
     return (await liveSocial().media()).reorderMedia(params.id, mediaIds)
   })

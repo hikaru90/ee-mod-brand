@@ -1,9 +1,10 @@
 import type { MaterialLogo } from '../material/document'
 import { json } from '@sveltejs/kit'
 import { z } from 'zod'
-import { companyLogoOf, pageHost, pageRefusal } from 'eigen-sdk/official'
+import { companyLogoOf, pageHost, pageRefusal, type ReaderRequestEvent } from 'eigen-sdk/official'
 import { brandContext } from '../context'
 import { MaterialError } from '../material/types'
+import { forReader } from './say'
 
 /**
  * The app-side wiring behind Brand › Material: the company logo (Settings →
@@ -23,8 +24,9 @@ const STATUS: Record<MaterialError['code'], number> = { not_found: 404, invalid:
  * `{ message, error, agent }`; a schema failure → 400 naming the field.
  * Null for anything else — a real failure the route rethrows.
  */
-export function materialFailure(attempted: string, err: unknown): Response | null {
+export async function materialFailure(reader: ReaderRequestEvent, attempted: string, err: unknown): Promise<Response | null> {
   if (err instanceof MaterialError) {
+    await forReader(reader, err)
     return json({ message: err.message, ...pageHost().errorReport(err, { attempted, plain: () => err.message }) }, { status: STATUS[err.code] })
   }
   if (err instanceof z.ZodError) {

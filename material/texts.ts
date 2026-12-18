@@ -4,6 +4,7 @@ import { brandContext } from '../context'
 import { resolveBrandVoice, type BrandVoice, type VoiceSource } from '../voice'
 import { MATERIAL_FORMAT_IDS, formatById, sizeLabel, type MaterialFormat } from './formats'
 import { MATERIAL_COPY_LIMITS, MaterialError, type MaterialCopy } from './types'
+import { said, say } from '../said'
 
 /**
  * "Write the texts" for brand material (Contribute 288dc1d2): three variants
@@ -19,8 +20,7 @@ import { MATERIAL_COPY_LIMITS, MaterialError, type MaterialCopy } from './types'
 export const MATERIAL_TEXT_MAX_ATTEMPTS = 3
 export const MATERIAL_TEXT_VARIANTS = 3
 
-export const MATERIAL_NO_PROVIDER_MESSAGE =
-  'The company has no AI provider set up yet, so texts can’t be written. The owner sets one up under Settings → AI provider.'
+export const MATERIAL_NO_PROVIDER_MESSAGE = say(said('brand_material_no_ai'), 'en')
 
 export type MaterialChat = (input: {
   userId: string
@@ -100,10 +100,10 @@ export function parseMaterialTextOutput(response: unknown, format: MaterialForma
 }
 
 function gatewayError(err: unknown): unknown {
-  if (isLlmNotConfigured(err)) return new MaterialError('unavailable', MATERIAL_NO_PROVIDER_MESSAGE, { cause: err })
+  if (isLlmNotConfigured(err)) return new MaterialError('unavailable', said('brand_material_no_ai'), { cause: err })
   const status = llmHttpStatus(err)
   if (status !== null) {
-    return new MaterialError('upstream', `The company’s AI provider refused the request (HTTP ${status}); try again later.`, { cause: err })
+    return new MaterialError('upstream', said('brand_material_ai_refused', { status }), { cause: err })
   }
   return err
 }
@@ -112,7 +112,7 @@ export async function suggestMaterialTexts(
   deps: { brand: VoiceSource; chat: MaterialChat },
   input: { formatId: string; userId: string; locale?: string; brief?: string },
 ): Promise<MaterialTextSuggestions> {
-  if (!MATERIAL_FORMAT_IDS.includes(input.formatId)) throw new MaterialError('invalid', `No material format ${input.formatId}.`)
+  if (!MATERIAL_FORMAT_IDS.includes(input.formatId)) throw new MaterialError('invalid', said('brand_material_no_format', { id: input.formatId }))
   const format = formatById(input.formatId)
   const voice = await resolveBrandVoice(deps.brand, input.locale, (message) => new MaterialError('invalid', message), 'texts')
   const messages = buildMaterialTextMessages(format, voice, input.brief?.trim() || undefined)
@@ -131,7 +131,7 @@ export async function suggestMaterialTexts(
       console.warn('[brand.material_text_suggest] attempt failed', { attempt, error: lastError.slice(0, 200) })
     }
   }
-  throw new MaterialError('upstream', `The AI’s texts couldn’t be read (${MATERIAL_TEXT_MAX_ATTEMPTS} tries: ${lastError}). Try again.`)
+  throw new MaterialError('upstream', said('brand_material_ai_unreadable', { tries: MATERIAL_TEXT_MAX_ATTEMPTS, detail: lastError }))
 }
 
 /** The live gateway call: on the company's AI provider, attributed to whoever asked. */
