@@ -34,7 +34,7 @@
   }
 </script>
 
-<div class="grid gap-4 md:grid-cols-2">
+<div class="grid gap-4 @lg:grid-cols-2">
   <section class="flex flex-col gap-2 rounded border p-4" data-testid="extract-from-url">
     <h3 class="text-sm font-semibold">{m.brand_extract_from_website()}</h3>
     <label class="text-sm font-medium" for="extract-url">{m.brand_extract_site_url()}</label>

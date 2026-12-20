@@ -21,8 +21,8 @@
   <span class="text-xs font-semibold tracking-[0.08em] uppercase {extra}">{text}</span>
 {/snippet}
 
-<div class="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-10">
-  <div class="flex w-full flex-col gap-8 lg:w-80 lg:shrink-0 lg:pt-6">
+<div class="flex flex-col gap-10 @3xl:flex-row @3xl:items-start @3xl:gap-10">
+  <div class="flex w-full flex-col gap-8 @3xl:w-80 @3xl:shrink-0 @3xl:pt-6">
     <div class="flex flex-col gap-2">
       {@render cap(label('contributions'))}
       <p class="text-sm text-muted-foreground">{field('contributions').hint?.[loc]}</p>

@@ -19,7 +19,7 @@
 <div class="flex flex-col gap-4">
   <p class="text-sm text-muted-foreground" role="status">{m.brand_guide_circled_of({ n: on.length, max: field.max ?? 0 })}</p>
   <div class="overflow-hidden">
-    <div class="-m-px grid gap-px bg-foreground/70 sm:grid-cols-2 lg:grid-cols-3" data-testid="guide-causes">
+    <div class="-m-px grid gap-px bg-foreground/70 sm:grid-cols-2 @3xl:grid-cols-3" data-testid="guide-causes">
       {#each field.options as o (o.id)}
         <div class="flex min-h-28 items-center bg-card px-7 py-5">
           <CircleWord picked={on.includes(o.id)} ghost={ghost.includes(o.id)} wide disabled={on.length >= max} class="flex-col gap-1 px-1 py-0.5" onclick={() => guide.toggle(field.id, o.id, on, max)}>

@@ -7,7 +7,7 @@
   let { cards, mode }: { cards: PickerCard[]; mode: PreviewMode } = $props()
 </script>
 
-<ul class="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+<ul class="grid grid-cols-1 gap-5 sm:grid-cols-2 @5xl:grid-cols-3">
   {#each cards as card (card.id)}
     <li>
       <a

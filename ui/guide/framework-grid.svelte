@@ -66,7 +66,7 @@
     {/each}
   </div>
 {:else}
-  <div class="grid gap-y-8 rounded-xl bg-card px-4 py-6 text-card-foreground sm:px-8 sm:py-8 lg:grid-cols-3 lg:gap-y-0" data-testid="guide-framework">
+  <div class="grid gap-y-8 rounded-xl bg-card px-4 py-6 text-card-foreground sm:px-8 sm:py-8 @3xl:grid-cols-3 @3xl:gap-y-0" data-testid="guide-framework">
     {#each columns as col, ci (col.pillar)}
       <section class="flex min-w-0 flex-col {ci < 2 ? 'lg:border-r-2 lg:border-foreground/80' : ''}" aria-labelledby="pillar-{col.pillar}">
         <h3 id="pillar-{col.pillar}" class="pb-4 text-center text-sm font-semibold">{PILLARS.find((p) => p.id === col.pillar)!.title[loc]}</h3>

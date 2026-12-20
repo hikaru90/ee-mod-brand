@@ -58,7 +58,7 @@
     </div>
   {/if}
 
-  <div class="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
+  <div class="grid gap-10 @3xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] @3xl:gap-12">
     <div class="flex flex-col gap-1">
       <p class="mb-2 text-sm text-muted-foreground" role="status" data-testid="guide-values-count">{m.brand_guide_values_count({ n: filled, min: field.min, max: field.max })}</p>
       {#each rows as row, i (i)}

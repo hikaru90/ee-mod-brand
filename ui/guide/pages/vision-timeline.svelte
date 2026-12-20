@@ -12,7 +12,7 @@
 </script>
 
 <div class="flex flex-col gap-14">
-  <ol class="grid gap-0 lg:grid-cols-4" data-testid="guide-timeline">
+  <ol class="grid gap-0 @3xl:grid-cols-4" data-testid="guide-timeline">
     {#each POINTS as id, i (id)}
       <li class="relative flex min-w-0 gap-4 lg:flex-col lg:gap-0">
         <!-- The axis: across on wide screens, down the left on a phone. -->
@@ -32,7 +32,7 @@
     {/each}
   </ol>
 
-  <div class="grid gap-10 md:grid-cols-2 md:gap-12">
+  <div class="grid gap-10 @lg:grid-cols-2 @lg:gap-12">
     {#each ['aspiration', 'ideal'] as id (id)}
       <div class="flex flex-col gap-1.5">
         <span class="text-xs font-semibold tracking-[0.08em] uppercase">{field(id).label[loc]}</span>

@@ -125,7 +125,7 @@
       {#if data.current?.level === 'variant'}
         {@const node = data.current}
         <section
-          class="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
+          class="grid gap-6 @3xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]"
           data-testid="final-style"
         >
           <img

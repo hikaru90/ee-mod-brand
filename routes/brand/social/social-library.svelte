@@ -200,7 +200,7 @@
       </p>
     </div>
   {:else}
-    <div class={cn('grid gap-8', selected && 'lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]')}>
+    <div class={cn('grid gap-8', selected && '@3xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]')}>
       <ul
         class="grid content-start gap-4 [grid-template-columns:repeat(auto-fill,minmax(11rem,1fr))]"
         aria-label={m.brand_social_posts()}

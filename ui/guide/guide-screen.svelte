@@ -177,7 +177,7 @@
   {:else}
     <!-- 2 · Why this matters, 3 · How to think about it -->
     {#if step.why || step.think}
-      <div class="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <div class="grid gap-x-12 gap-y-8 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {#if step.why}
           <div class="flex flex-col gap-2">
             <h3 class="text-sm font-semibold">{m.brand_guide_why_title()}</h3>
@@ -202,7 +202,7 @@
     {#if step.mistakes?.length}
       <details class="group/mistakes rounded-lg border border-border px-4 py-3 open:pb-4" data-testid="guide-mistakes">
         <summary class="cursor-pointer text-sm font-medium select-none marker:text-muted-foreground">{m.brand_guide_mistakes_title({ n: step.mistakes.length })}</summary>
-        <dl class="mt-3 grid gap-x-8 gap-y-3 md:grid-cols-2">
+        <dl class="mt-3 grid gap-x-8 gap-y-3 @lg:grid-cols-2">
           {#each step.mistakes as mk, i (i)}
             <div class="flex flex-col gap-0.5 text-sm">
               <dt class="text-muted-foreground">{mk.typical[loc]}</dt>

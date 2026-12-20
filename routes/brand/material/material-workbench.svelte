@@ -151,7 +151,7 @@
     {/each}
   </ul>
 
-  <section class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+  <section class="grid gap-8 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
     <form class="flex flex-col gap-4" onsubmit={(e) => e.preventDefault()}>
       {#if formats.length > 1}
         <div class="flex flex-wrap gap-2" role="group" aria-label={m.brand_material_size()}>

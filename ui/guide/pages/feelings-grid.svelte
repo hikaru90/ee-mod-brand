@@ -15,7 +15,7 @@
 {#snippet side(text: string)}<span class="rotate-180 self-center text-[1.0625rem] font-semibold [writing-mode:vertical-rl]">{text}</span>{/snippet}
 
 <!-- Wide: the cross. -->
-<div class="hidden grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] md:grid" data-testid="guide-feelings">
+<div class="hidden grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] @lg:grid" data-testid="guide-feelings">
   <span></span>
   <div class="border-r-[1.5px] border-foreground/70 pb-5 text-center">{@render head(m.brand_guide_negative())}</div>
   <div class="pb-5 text-center">{@render head(m.brand_guide_positive())}</div>
@@ -30,7 +30,7 @@
 </div>
 
 <!-- Phone: the four lists one under the other. -->
-<div class="flex flex-col gap-8 md:hidden">
+<div class="flex flex-col gap-8 @lg:hidden">
   {#each ['expNeg', 'expPos', 'feelNeg', 'feelPos'] as id (id)}
     <div class="flex flex-col gap-1">
       {@render head(lines(id).label[loc], 'text-base')}
