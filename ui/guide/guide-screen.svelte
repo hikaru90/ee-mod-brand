@@ -134,7 +134,7 @@
   <!-- 1 · Where you are -->
   <header class="flex flex-col gap-5">
     <div class="flex items-center justify-between gap-4">
-      <Button variant="ghost" size="sm" class="-ml-3" onclick={onhome} data-testid="guide-home"><ArrowLeft />{m.brand_guide_to_framework()}</Button>
+      <Button variant="ghost" class="-ml-3" onclick={onhome} data-testid="guide-home"><ArrowLeft />{m.brand_guide_to_framework()}</Button>
       <FrameworkGrid {guide} mini {onopen} />
     </div>
     <div class="flex flex-col gap-4">
@@ -224,7 +224,7 @@
         {#if today.text.trim()}
           <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label={m.brand_guide_today_what()}>
             {#each VERDICTS as [id, label] (id)}
-              <Button size="sm" variant={today.verdict === id ? 'default' : 'outline'} class={todayAdvice?.verdict === id ? 'ring-2 ring-[var(--tone-yellow)]' : ''} aria-pressed={today.verdict === id} onclick={() => guide.setToday(step, { verdict: id })}>{label()}</Button>
+              <Button variant={today.verdict === id ? 'default' : 'outline'} class={todayAdvice?.verdict === id ? 'ring-2 ring-[var(--tone-yellow)]' : ''} aria-pressed={today.verdict === id} onclick={() => guide.setToday(step, { verdict: id })}>{label()}</Button>
             {/each}
           </div>
           {#if todayAdvice}<p class="text-sm text-muted-foreground" role="status">{TODAY_TEXT[todayAdvice.verdict]?.()}</p>{/if}
@@ -244,7 +244,7 @@
               {/each}
             </div>
           {/if}
-          <Button variant="outline" size="sm" aria-pressed={guide.example} onclick={toggleExample} data-testid="guide-example" disabled={false}>
+          <Button variant="outline" aria-pressed={guide.example} onclick={toggleExample} data-testid="guide-example" disabled={false}>
             {#if guide.example}<EyeOff />{m.brand_guide_example_hide()}{:else}<Eye />{m.brand_guide_example_show()}{/if}
           </Button>
         </div>
@@ -329,7 +329,7 @@
                   {#if guide.suggested?.sharpen}<span class="text-xs text-muted-foreground">{m.brand_guide_sharpened()}</span>{/if}
                   <span>{s.text}</span><Verdict verdict={s.verdict} tip={s.verdict !== 'good' ? (step.verdicts?.[s.verdict as Flaw]?.[loc] ?? null) : null} />
                 </span>
-                <Button variant="secondary" size="sm" onclick={() => guide.take(step, s.text)}>{m.brand_guide_take()}</Button>
+                <Button variant="secondary" onclick={() => guide.take(step, s.text)}>{m.brand_guide_take()}</Button>
               </li>
             {/each}
           </ul>
@@ -355,7 +355,7 @@
             {:else}<span class="text-muted-foreground">{m.brand_guide_not_written()}</span>{/if}
           </p>
           {#if tip && step.suggest && guide.canEdit && !checking}
-            <Button variant="outline" size="sm" disabled={guide.suggesting} onclick={() => void guide.suggest(step, true)} data-testid="guide-show-how">
+            <Button variant="outline" disabled={guide.suggesting} onclick={() => void guide.suggest(step, true)} data-testid="guide-show-how">
               <WandSparkles />{guide.suggesting && guide.suggested === null ? m.brand_guide_suggesting() : m.brand_guide_show_how()}
             </Button>
           {/if}
@@ -372,17 +372,17 @@
     <div class="flex flex-col gap-2 border-t border-border pt-5">
       <div class="flex flex-wrap items-center gap-2">
         {#if prev}
-          <Button variant="ghost" size="lg" onclick={() => onopen(prev.id)}><ArrowLeft />{m.brand_guide_back()}</Button>
+          <Button variant="ghost" onclick={() => onopen(prev.id)}><ArrowLeft />{m.brand_guide_back()}</Button>
         {/if}
         {#if step.thinking}
-          {#if next}<Button size="lg" onclick={() => onopen(next.id)} data-testid="guide-next">{m.brand_guide_next_to({ title: `${next.number ?? ''} ${next.title[loc]}`.trim() })}<ArrowRight /></Button>{/if}
+          {#if next}<Button onclick={() => onopen(next.id)} data-testid="guide-next">{m.brand_guide_next_to({ title: `${next.number ?? ''} ${next.title[loc]}`.trim() })}<ArrowRight /></Button>{/if}
         {:else if status === 'decided' && next}
-          <Button size="lg" onclick={() => onopen(next.id)} data-testid="guide-next">{m.brand_guide_next()}<ArrowRight /></Button>
+          <Button onclick={() => onopen(next.id)} data-testid="guide-next">{m.brand_guide_next()}<ArrowRight /></Button>
         {:else if mayDecide && status !== 'decided'}
-          <Button size="lg" disabled={!isReady(g, step) || guide.deciding} onclick={decide} data-testid="guide-decide">{decideLabel}</Button>
+          <Button disabled={!isReady(g, step) || guide.deciding} onclick={decide} data-testid="guide-decide">{decideLabel}</Button>
         {/if}
         {#if !step.thinking && next && status !== 'decided' && (!mayDecide || !isReady(g, step))}
-          <Button variant="ghost" size="lg" onclick={() => onopen(next.id)}>{mayDecide ? m.brand_guide_skip() : m.brand_guide_next()}</Button>
+          <Button variant="ghost" onclick={() => onopen(next.id)}>{mayDecide ? m.brand_guide_skip() : m.brand_guide_next()}</Button>
         {/if}
       </div>
       {#if step.thinking && step.feeds}

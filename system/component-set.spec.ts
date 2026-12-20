@@ -45,7 +45,7 @@ describe('component set (B4 §3.4)', () => {
       'destructive',
     ])
     expect(button.variants).toEqual(
-      expect.arrayContaining(['size:sm', 'size:default', 'size:lg', 'disabled']),
+      expect.arrayContaining(['size:default', 'size:xs', 'disabled']),
     )
   })
 

@@ -74,7 +74,6 @@
       <div class="flex flex-wrap items-center gap-3">
         <Button
           variant="outline"
-          size="sm"
           onclick={() => {
             guide.set(field.id, sentence)
             void guide.check(guide.step)
@@ -227,7 +226,7 @@
             {/each}
           </div>
           {#if rows.length > field.min}
-            <Button variant="ghost" size="icon-sm" class={i === 0 ? 'mt-6' : 'mt-1 max-sm:mt-6'} aria-label={m.brand_guide_remove_row({ n: i + 1 })} onclick={() => removeRow(i)}><X /></Button>
+            <Button variant="ghost" size="icon" class={i === 0 ? 'mt-6' : 'mt-1 max-sm:mt-6'} aria-label={m.brand_guide_remove_row({ n: i + 1 })} onclick={() => removeRow(i)}><X /></Button>
           {/if}
         </div>
       {/each}
@@ -248,7 +247,7 @@
         </ul>
       {/if}
       {#if field.add && rows.length < field.max}
-        <Button variant="ghost" size="sm" class="self-start" onclick={addRow}><Plus />{field.add[loc]}</Button>
+        <Button variant="ghost" class="self-start" onclick={addRow}><Plus />{field.add[loc]}</Button>
       {/if}
     </div>
   {/if}

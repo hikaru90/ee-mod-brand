@@ -23,7 +23,8 @@ export type ComponentEntry = {
 }
 
 export const BUTTON_VARIANTS = ['default', 'secondary', 'outline', 'ghost', 'destructive'] as const
-export const BUTTON_SIZES = ['sm', 'default', 'lg'] as const
+/** The app's two button sizes (core 07c03830, owner 2026-12-20). */
+export const BUTTON_SIZES = ['default', 'xs'] as const
 
 export const COMPONENT_SET: readonly ComponentEntry[] = [
   {

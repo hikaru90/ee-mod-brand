@@ -170,7 +170,6 @@
 
   <div class="flex flex-wrap gap-1" role="group" aria-label={m.brand_social_status()}>
     <Button
-      size="sm"
       variant={filter === 'all' ? 'secondary' : 'ghost'}
       aria-pressed={filter === 'all'}
       onclick={() => (filter = 'all')}
@@ -179,7 +178,6 @@
     </Button>
     {#each SOCIAL_STATUSES as s (s)}
       <Button
-        size="sm"
         variant={filter === s ? 'secondary' : 'ghost'}
         aria-pressed={filter === s}
         onclick={() => (filter = s)}

@@ -119,7 +119,6 @@
           {#each SOCIAL_NETWORKS as n (n)}
             <Button
               type="button"
-              size="sm"
               variant={networks.includes(n) ? 'secondary' : 'ghost'}
               aria-pressed={networks.includes(n)}
               onclick={() => toggle(n)}
@@ -154,7 +153,6 @@
             {#each SOCIAL_STATUSES as s (s)}
               <Button
                 type="button"
-                size="sm"
                 variant={status === s ? 'default' : 'ghost'}
                 aria-pressed={status === s}
                 onclick={() => (status = s)}

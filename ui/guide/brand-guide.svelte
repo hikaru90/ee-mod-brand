@@ -99,13 +99,13 @@
             <span class="font-medium">{m.brand_guide_start_title()}</span>
             <span class="text-sm text-muted-foreground">{m.brand_guide_start_text()}</span>
           </div>
-          <Button size="lg" onclick={() => open('start')}>{m.brand_guide_start_go()}<ArrowRight /></Button>
+          <Button onclick={() => open('start')}>{m.brand_guide_start_go()}<ArrowRight /></Button>
         </div>
       {:else}
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
           {#if upNext && upNext !== 'start'}
             {@const s = stepById(upNext)}
-            <Button size="lg" onclick={() => open(upNext)} data-testid="guide-continue">{m.brand_guide_continue({ title: `${s.number ?? ''} ${s.title[locale]}`.trim() })}<ArrowRight /></Button>
+            <Button onclick={() => open(upNext)} data-testid="guide-continue">{m.brand_guide_continue({ title: `${s.number ?? ''} ${s.title[locale]}`.trim() })}<ArrowRight /></Button>
           {/if}
           <p class="text-sm text-muted-foreground">
             {m.brand_guide_started({ name: decider?.name ?? '…', kind: kindText })}
@@ -141,23 +141,22 @@
         <span>{m.brand_guide_reset_ask()}</span>
         <Button
           variant="destructive"
-          size="sm"
           onclick={() => {
             confirmReset = false
             void guide.reset()
             void home()
           }}>{m.brand_guide_reset_yes()}</Button
         >
-        <Button variant="ghost" size="sm" onclick={() => (confirmReset = false)}>{m.brand_guide_cancel()}</Button>
+        <Button variant="ghost" onclick={() => (confirmReset = false)}>{m.brand_guide_cancel()}</Button>
       {:else}
-        <Button variant="ghost" size="sm" onclick={() => (confirmReset = true)}>{m.brand_guide_reset()}</Button>
+        <Button variant="ghost" onclick={() => (confirmReset = true)}>{m.brand_guide_reset()}</Button>
       {/if}
     {/if}
     {#if canEdit}
       <span class="ml-auto flex items-center gap-2" role="status" data-testid="guide-saved">
         {#if guide.saving === 'failed'}
           <span class="text-destructive">{m.brand_guide_save_failed()}</span>
-          <Button variant="outline" size="sm" onclick={() => void guide.flush()}>{m.brand_guide_save_again()}</Button>
+          <Button variant="outline" onclick={() => void guide.flush()}>{m.brand_guide_save_again()}</Button>
         {:else if guide.saving === 'idle'}{g.id ? m.brand_guide_saved() : ''}{:else}{m.brand_guide_saving()}{/if}
       </span>
     {/if}

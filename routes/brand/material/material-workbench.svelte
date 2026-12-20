@@ -140,7 +140,6 @@
     {#each MATERIAL_KINDS as k (k.id)}
       <li>
         <Button
-          size="sm"
           variant={kind === k.id ? 'default' : 'outline'}
           aria-pressed={kind === k.id}
           onclick={() => chooseKind(k.id)}
@@ -157,7 +156,6 @@
         <div class="flex flex-wrap gap-2" role="group" aria-label={m.brand_material_size()}>
           {#each formats as f (f.id)}
             <Button
-              size="sm"
               variant={format.id === f.id ? 'secondary' : 'ghost'}
               aria-pressed={format.id === f.id}
               onclick={() => (formatId = f.id)}
@@ -180,7 +178,7 @@
             placeholder={m.material_brief_placeholder()}
             bind:value={brief}
           />
-          <Button variant="outline" size="sm" onclick={writeTexts} disabled={writing}>
+          <Button variant="outline" onclick={writeTexts} disabled={writing}>
             {writing ? m.material_writing_texts() : m.material_write_texts()}
           </Button>
         </div>
@@ -204,7 +202,6 @@
                   {#if v.cta}<span class="text-xs text-muted-foreground">{v.cta}</span>{/if}
                 </div>
                 <Button
-                  size="sm"
                   variant="ghost"
                   aria-label={m.material_use_variant_label({ n: i + 1 })}
                   onclick={() => useVariant(v)}
@@ -239,7 +236,6 @@
         >
           {#each ['light', 'dark'] as const as md (md)}
             <Button
-              size="sm"
               variant={mode === md ? 'default' : 'ghost'}
               aria-pressed={mode === md}
               onclick={() => (mode = md)}

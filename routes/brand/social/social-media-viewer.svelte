@@ -94,7 +94,7 @@
       {#if slides.length > 1}
         <Button
           variant="outline"
-          size="icon-sm"
+          size="icon"
           aria-label={m.brand_social_previous_slide()}
           disabled={index === 0}
           onclick={() => go(index - 1)}><ChevronLeft aria-hidden="true" /></Button
@@ -104,7 +104,7 @@
         >
         <Button
           variant="outline"
-          size="icon-sm"
+          size="icon"
           aria-label={m.brand_social_next_slide()}
           disabled={index === slides.length - 1}
           onclick={() => go(index + 1)}><ChevronRight aria-hidden="true" /></Button
@@ -113,7 +113,6 @@
       <Button
         class="ml-auto"
         variant="outline"
-        size="sm"
         href={mediaUrl(current.file.id, true)}
         download={current.file.name}>{m.brand_social_download_file({ name: current.file.name })}</Button
       >

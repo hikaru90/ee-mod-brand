@@ -108,7 +108,6 @@
       >
         {#each ['light', 'dark'] as const as option (option)}
           <Button
-            size="sm"
             variant={mode === option ? 'default' : 'ghost'}
             aria-pressed={mode === option}
             data-testid="system-mode-{option}"
@@ -155,9 +154,9 @@
         >
           <div class="flex items-center gap-1">
             <span class="mr-3 font-display text-lg">{style.name}</span>
-            <Button size="sm" variant="secondary" aria-current="page">{m.brand_system_sample_overview()}</Button>
-            <Button size="sm" variant="ghost">{m.brand_system_sample_projects()}</Button>
-            <Button size="sm" variant="ghost">{m.brand_system_sample_team()}</Button>
+            <Button variant="secondary" aria-current="page">{m.brand_system_sample_overview()}</Button>
+            <Button variant="ghost">{m.brand_system_sample_projects()}</Button>
+            <Button variant="ghost">{m.brand_system_sample_team()}</Button>
           </div>
           <Breadcrumb.Root>
             <Breadcrumb.List>
@@ -267,8 +266,8 @@
               <Badge variant="destructive">{m.brand_system_variant_destructive()}</Badge>
             </Card.Content>
             <Card.Footer class="gap-2">
-              <Button size="sm">{m.brand_system_open()}</Button>
-              <Button size="sm" variant="ghost">{m.brand_system_later()}</Button>
+              <Button>{m.brand_system_open()}</Button>
+              <Button variant="ghost">{m.brand_system_later()}</Button>
             </Card.Footer>
           </Card.Root>
           <div class="flex flex-col gap-3">

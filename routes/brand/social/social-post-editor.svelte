@@ -286,7 +286,7 @@
             bind:root={graphicRoot}
           />
         </div>
-        <Button variant="outline" size="sm" class="w-fit" onclick={downloadGraphic}>
+        <Button variant="outline" class="w-fit" onclick={downloadGraphic}>
           {m.brand_social_download_png({ width: socialFormat(format).width, height: socialFormat(format).height })}
         </Button>
       {:else}
@@ -322,7 +322,6 @@
       <Button
         class="w-fit"
         variant="outline"
-        size="sm"
         href={mediaUrl(post.media[0].id, true)}
         download={post.media[0].name}>{m.brand_social_download_file({ name: post.media[0].name })}</Button
       >
@@ -356,22 +355,20 @@
             </div>
             <span class="min-w-0 flex-1 truncate text-sm">{file.name}</span>
             {#if post.media.length > 1}
-              <Button size="sm" variant="ghost" disabled={mediaBusy || i === 0} onclick={() => move(i, -1)}
+              <Button variant="ghost" disabled={mediaBusy || i === 0} onclick={() => move(i, -1)}
                 >{m.brand_social_file_earlier()}</Button
               >
               <Button
-                size="sm"
                 variant="ghost"
                 disabled={mediaBusy || i === post.media.length - 1}
                 onclick={() => move(i, 1)}>{m.brand_social_file_later()}</Button
               >
             {/if}
-            <Button size="sm" variant="outline" disabled={mediaBusy} onclick={() => startReplace(file.id)}
+            <Button variant="outline" disabled={mediaBusy} onclick={() => startReplace(file.id)}
               >{m.brand_social_file_replace()}</Button
             >
             <!-- Every file can go, the last one too: the post stays without an image (owner wish f841cf30). -->
             <Button
-              size="sm"
               variant="ghost"
               disabled={mediaBusy}
               onclick={() => changeMedia(() => api.removeMedia(post.id, file.id))}>{m.brand_social_file_remove()}</Button
@@ -381,7 +378,7 @@
       </ul>
       <div class="flex items-center gap-3">
         {#if canAdd}
-          <Button size="sm" variant="outline" class="w-fit" disabled={mediaBusy} onclick={() => addInput?.click()}
+          <Button variant="outline" class="w-fit" disabled={mediaBusy} onclick={() => addInput?.click()}
             >{m.brand_social_files_add()}</Button
           >
         {/if}
@@ -425,7 +422,6 @@
       <div class="flex flex-wrap gap-2" role="group" aria-label={m.brand_social_format()}>
         {#each SOCIAL_FORMATS as f (f.id)}
           <Button
-            size="sm"
             variant={format === f.id ? 'secondary' : 'ghost'}
             aria-pressed={format === f.id}
             onclick={() => ((format = f.id), (saved = false))}
@@ -458,7 +454,6 @@
       >
         {#each ['light', 'dark'] as const as md (md)}
           <Button
-            size="sm"
             variant={graphic.mode === md ? 'default' : 'ghost'}
             aria-pressed={graphic.mode === md}
             onclick={() => ((graphic.mode = md), (saved = false))}
@@ -475,7 +470,6 @@
     <div class="flex flex-wrap gap-2" role="group" aria-labelledby="social-networks-label">
       {#each SOCIAL_NETWORKS as n (n)}
         <Button
-          size="sm"
           variant={networks.includes(n) ? 'secondary' : 'ghost'}
           aria-pressed={networks.includes(n)}
           onclick={() => toggleNetwork(n)}
@@ -496,7 +490,6 @@
       >
         {#each SOCIAL_STATUSES as s (s)}
           <Button
-            size="sm"
             variant={status === s ? 'default' : 'ghost'}
             aria-pressed={status === s}
             onclick={() => ((status = s), (saved = false))}
@@ -544,7 +537,7 @@
             <span class="text-xs text-muted-foreground tabular-nums"
               >{(captions[n] ?? '').length} / {NETWORK_CAPTION_LIMITS[n]}</span
             >
-            <Button size="sm" variant="ghost" onclick={() => copy(n)} disabled={!captions[n]}>
+            <Button variant="ghost" onclick={() => copy(n)} disabled={!captions[n]}>
               {copied === n ? m.brand_social_copied() : m.brand_social_copy()}
             </Button>
           </span>
@@ -585,7 +578,7 @@
             </select>
           </div>
         {/if}
-        <Button variant="outline" size="sm" class="w-fit" onclick={suggest} disabled={suggesting}>
+        <Button variant="outline" class="w-fit" onclick={suggest} disabled={suggesting}>
           {suggesting ? m.brand_social_suggesting() : m.brand_social_suggest_captions()}
         </Button>
         {#if suggestError}
@@ -612,7 +605,6 @@
                     <li class="flex items-start justify-between gap-3 rounded-md bg-muted/50 p-3">
                       <p class="text-sm whitespace-pre-line">{text}</p>
                       <Button
-                        size="sm"
                         variant="ghost"
                         onclick={() => setCaption(network as SocialNetwork, text)}>{m.brand_social_use()}</Button
                       >
@@ -644,7 +636,7 @@
       >{saving ? m.brand_social_saving() : m.brand_social_save()}</Button
     >
     {#if saved}<span class="text-sm text-muted-foreground" role="status">{m.brand_social_saved()}</span>{/if}
-    <Button variant="outline" size="sm" onclick={copyLink} data-testid="social-copy-link"
+    <Button variant="outline" onclick={copyLink} data-testid="social-copy-link"
       >{linkCopied ? m.brand_social_link_copied() : m.brand_social_copy_link()}</Button
     >
     <span class="flex-1"></span>
@@ -652,10 +644,10 @@
       <span class="text-sm text-muted-foreground"
         >{post.media.length ? m.brand_social_delete_confirm_files() : m.brand_social_delete_confirm()}</span
       >
-      <Button variant="destructive" size="sm" onclick={remove}>{m.brand_social_delete()}</Button>
-      <Button variant="ghost" size="sm" onclick={() => (confirmDelete = false)}>{m.brand_social_keep()}</Button>
+      <Button variant="destructive" onclick={remove}>{m.brand_social_delete()}</Button>
+      <Button variant="ghost" onclick={() => (confirmDelete = false)}>{m.brand_social_keep()}</Button>
     {:else}
-      <Button variant="ghost" size="sm" onclick={() => (confirmDelete = true)}>{m.brand_social_delete_ellipsis()}</Button>
+      <Button variant="ghost" onclick={() => (confirmDelete = true)}>{m.brand_social_delete_ellipsis()}</Button>
     {/if}
   </div>
 </section>
