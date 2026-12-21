@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Heading } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../../guide/guide-state.svelte'
   import { m } from '../../m'
   import { listOf } from '../../../guide/progress'
@@ -18,11 +19,11 @@
   <div class="grid grid-cols-2 gap-x-6 gap-y-8 sm:grid-cols-3 xl:grid-cols-6" data-testid="guide-verbs">
     {#each field.groups ?? [] as group (group.id)}
       <div class="flex min-w-0 flex-col">
-        <h3 class="mb-3 text-[1.0625rem] font-semibold">{group.label[guide.locale]}</h3>
+        <Heading level={3} class="mb-3">{group.label[guide.locale]}</Heading>
         <ul class="flex flex-col">
           {#each field.options.filter((o) => o.group === group.id) as o (o.id)}
             <li class="py-[3px]">
-              <CircleWord picked={on.includes(o.id)} ghost={ghost.includes(o.id)} class="px-1 text-[0.9375rem] text-foreground/85" onclick={() => guide.toggle(field.id, o.id, on)}>{o.label[guide.locale]}</CircleWord>
+              <CircleWord picked={on.includes(o.id)} ghost={ghost.includes(o.id)} class="px-1 type-body text-foreground/85" onclick={() => guide.toggle(field.id, o.id, on)}>{o.label[guide.locale]}</CircleWord>
             </li>
           {/each}
         </ul>

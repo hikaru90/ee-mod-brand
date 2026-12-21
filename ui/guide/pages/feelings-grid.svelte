@@ -11,8 +11,8 @@
   const lines = (id: string) => step.fields.find((f) => f.id === id) as Field & { type: 'lines' }
 </script>
 
-{#snippet head(text: string, extra = '')}<span class="text-[1.0625rem] font-semibold {extra}">{text}</span>{/snippet}
-{#snippet side(text: string)}<span class="rotate-180 self-center text-[1.0625rem] font-semibold [writing-mode:vertical-rl]">{text}</span>{/snippet}
+{#snippet head(text: string, extra = '')}<span class="type-body font-semibold {extra}">{text}</span>{/snippet}
+{#snippet side(text: string)}<span class="rotate-180 self-center type-body font-semibold [writing-mode:vertical-rl]">{text}</span>{/snippet}
 
 <!-- Wide: the cross. -->
 <div class="hidden grid-cols-[2.5rem_minmax(0,1fr)_minmax(0,1fr)] @lg:grid" data-testid="guide-feelings">
@@ -33,7 +33,7 @@
 <div class="flex flex-col gap-8 @lg:hidden">
   {#each ['expNeg', 'expPos', 'feelNeg', 'feelPos'] as id (id)}
     <div class="flex flex-col gap-1">
-      {@render head(lines(id).label[loc], 'text-base')}
+      {@render head(lines(id).label[loc], 'type-body')}
       <RuledLines {guide} field={lines(id)} dense bullets minLines={4} />
     </div>
   {/each}

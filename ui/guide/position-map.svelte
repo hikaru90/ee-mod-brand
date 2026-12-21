@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../guide/guide-state.svelte'
   import type { Row } from '../../guide/steps'
   import { Input } from 'eigen-sdk/official/ui'
@@ -71,11 +72,10 @@
       <span class="absolute max-w-[40%] bg-card px-1 text-xs text-muted-foreground {axis.at}">{axes[axis.id] || axis.label()}</span>
     {/each}
     {#each placed as p (p.name)}
-      <button
-        type="button"
-        class="absolute max-w-40 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none truncate rounded-full px-2.5 py-1 text-xs font-medium focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden active:cursor-grabbing {p.name === US
-          ? 'z-10 bg-[var(--tone-yellow)] text-[#111111]'
-          : 'bg-secondary text-secondary-foreground'}"
+      <Button
+        variant={p.name === US ? 'default' : 'secondary'}
+        size="xs"
+        class="absolute max-w-40 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none active:cursor-grabbing {p.name === US ? 'z-10 ring-2 ring-[var(--tone-yellow)]' : ''}"
         style="left:{p.x}%;top:{p.y}%"
         aria-label={m.brand_guide_map_move({ name: shown(p.name) })}
         onpointerdown={(e) => {
@@ -85,7 +85,7 @@
         onpointermove={(e) => move(e, p.name)}
         onpointerup={() => (dragging = null)}
         onpointercancel={() => (dragging = null)}
-        onkeydown={(e) => nudge(e, p)}>{shown(p.name)}</button
+        onkeydown={(e) => nudge(e, p)}><span class="truncate">{shown(p.name)}</span></Button
       >
     {/each}
   </div>

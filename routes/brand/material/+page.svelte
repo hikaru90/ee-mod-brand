@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Empty, Heading, Text } from 'eigen-sdk/official/ui'
   import type { load } from './+page.server'
   import { page } from 'eigen-sdk/official/ui'
   import { Button } from 'eigen-sdk/official/ui'
@@ -20,21 +21,20 @@
 
 <div class="mt-8 flex w-full flex-col gap-6">
   <header class="flex flex-col gap-1">
-    <h2 class="text-base font-semibold tracking-tight">{m.brand_material_heading()}</h2>
-    <p class="text-sm text-muted-foreground">{m.brand_material_intro()}</p>
+    <Heading level={2}>{m.brand_material_heading()}</Heading>
+    <Text as="p" tone="muted">{m.brand_material_intro()}</Text>
   </header>
 
   {#if !data.style}
-    <div
-      class="flex flex-col items-center gap-4 rounded-lg border border-dashed border-border px-6 py-16 text-center"
-      data-testid="material-empty"
-    >
-      <h2 class="text-lg font-semibold">{m.brand_material_empty_title()}</h2>
-      <p class="max-w-sm text-sm text-muted-foreground">
-        {m.brand_material_empty_body()}
-      </p>
-      <Button href="/brand/style">{m.brand_material_choose_style()}</Button>
-    </div>
+    <Empty.Root class="border border-dashed" data-testid="material-empty">
+      <Empty.Header>
+        <Empty.Title>{m.brand_material_empty_title()}</Empty.Title>
+        <Empty.Description>{m.brand_material_empty_body()}</Empty.Description>
+      </Empty.Header>
+      <Empty.Content>
+        <Button href="/brand/style">{m.brand_material_choose_style()}</Button>
+      </Empty.Content>
+    </Empty.Root>
   {:else}
     <MaterialWorkbench style={data.style} logoUrl={page.data.shell?.companyLogo ?? null} />
   {/if}

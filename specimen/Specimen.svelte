@@ -84,7 +84,7 @@
       onclick={() => onsectionclick?.('hero')}
       onkeydown={keyActivate('hero')}
     >
-      <h1>{m.brand_specimen_hero_title()}</h1>
+      <p class="sp-h1">{m.brand_specimen_hero_title()}</p>
       <p class="hero-sub">
         {m.brand_specimen_hero_body()}
       </p>
@@ -107,19 +107,19 @@
     >
       <article class="card">
         <span class="card-dot" aria-hidden="true"></span>
-        <h2>{m.brand_specimen_card_setup()}</h2>
+        <p class="sp-h2">{m.brand_specimen_card_setup()}</p>
         <p>{m.brand_specimen_card_setup_body()}</p>
         <a class="card-link" href="#more" onclick={(e) => e.preventDefault()}>{m.brand_specimen_learn_more()}</a>
       </article>
       <article class="card">
         <span class="card-dot" aria-hidden="true"></span>
-        <h2>{m.brand_specimen_card_data()}</h2>
+        <p class="sp-h2">{m.brand_specimen_card_data()}</p>
         <p>{m.brand_specimen_card_data_body()}</p>
         <a class="card-link" href="#more" onclick={(e) => e.preventDefault()}>{m.brand_specimen_learn_more()}</a>
       </article>
       <article class="card">
         <span class="card-dot" aria-hidden="true"></span>
-        <h2>{m.brand_specimen_card_composable()}</h2>
+        <p class="sp-h2">{m.brand_specimen_card_composable()}</p>
         <p>{m.brand_specimen_card_composable_body()}</p>
         <a class="card-link" href="#more" onclick={(e) => e.preventDefault()}>{m.brand_specimen_learn_more()}</a>
       </article>
@@ -255,8 +255,9 @@
     gap: var(--space-3, 1rem);
     padding: var(--space-3, 1rem);
   }
-  .hero h1 {
+  .hero .sp-h1 {
     margin: 0;
+    font-weight: 700;
     font-family: var(--font-display, inherit);
     font-size: var(--text-step-3, 1.5rem);
     line-height: var(--text-step-3-lh, 1.2);
@@ -316,8 +317,9 @@
     border-radius: 50%;
     background: var(--accent, #eee);
   }
-  .card h2 {
+  .card .sp-h2 {
     margin: 0;
+    font-weight: 700;
     font-size: var(--text-step-1, 1.1rem);
   }
   .card p {

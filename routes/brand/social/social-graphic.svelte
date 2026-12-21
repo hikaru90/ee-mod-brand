@@ -48,7 +48,7 @@
         <span class="font-medium tracking-wide text-muted-foreground uppercase" style="font-size: 2.4cqw" data-part="name">{setName}</span>
       </span>
       <div class="flex flex-col" style="gap: 3cqw">
-        <h3 class="font-display leading-tight break-words" style="font-size: {headlineSize}cqw" data-part="headline">{graphic.headline}</h3>
+        <p class="font-display leading-tight break-words" style="font-size: {headlineSize}cqw" data-part="headline">{graphic.headline}</p>
         {#if graphic.body}
           <p class="break-words text-foreground/75" style="font-size: 3.6cqw; line-height: 1.4" data-part="body">{graphic.body}</p>
         {/if}

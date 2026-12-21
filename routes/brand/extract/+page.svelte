@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button, Heading, Text } from 'eigen-sdk/official/ui'
   import type { load } from './+page.server'
   import { resolve } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
@@ -200,10 +201,10 @@
 
 <div class="mt-8 flex w-full flex-col gap-6">
   <header>
-    <h2 class="text-base font-semibold tracking-tight">{m.brand_extract_title()}</h2>
-    <p class="mt-1 text-sm text-muted-foreground">
+    <Heading level={2}>{m.brand_extract_title()}</Heading>
+    <Text as="p" tone="muted" class="mt-1">
       {m.brand_extract_intro()}
-    </p>
+    </Text>
   </header>
 
   {#if error}
@@ -219,7 +220,7 @@
 
   {#if acceptedItem}
     <section class="flex flex-col gap-3">
-      <h2 class="text-lg font-medium">{m.brand_extract_staged_item()}</h2>
+      <Heading level={3}>{m.brand_extract_staged_item()}</Heading>
       <pre class="max-h-96 overflow-auto rounded border bg-neutral-100 dark:bg-muted p-3 text-xs">{JSON.stringify(
           acceptedItem,
           null,
@@ -245,19 +246,14 @@
 
       {#if candidates.length > 0 && !roundJudged}
         <section class="flex flex-col gap-3">
-          <h2 class="text-lg font-medium">{m.brand_extract_round_pick({ round: String(currentRound) })}</h2>
+          <Heading level={3}>{m.brand_extract_round_pick({ round: String(currentRound) })}</Heading>
           <div class="flex flex-row items-stretch gap-4 overflow-x-auto">
             {#each candidates as candidate, index (index)}
               <div class="flex w-96 shrink-0 flex-col gap-2">
                 <SpecimenMini title={sessionTitle || m.brand_extract_untitled_site()} {candidate} />
-                <button
-                  type="button"
-                  class="rounded bg-primary px-3 py-2 text-sm text-primary-foreground disabled:opacity-50"
-                  disabled={busy || candidate.error !== undefined}
-                  onclick={() => void judge(index)}
-                >
+                <Button disabled={busy || candidate.error !== undefined} onclick={() => void judge(index)}>
                   {m.brand_extract_closest()}
-                </button>
+                </Button>
               </div>
             {/each}
           </div>
@@ -275,14 +271,9 @@
                 placeholder={m.brand_extract_reject_note_placeholder()}
               ></textarea>
             </DictationField>
-            <button
-              type="button"
-              class="self-start rounded border px-3 py-2 text-sm disabled:opacity-50"
-              disabled={busy}
-              onclick={() => void judge(null)}
-            >
+            <Button variant="outline" class="self-start" disabled={busy} onclick={() => void judge(null)}>
               {m.brand_extract_reject_round()}
-            </button>
+            </Button>
           </div>
         </section>
       {/if}
@@ -290,22 +281,17 @@
       {#if roundJudged && !judged}
         <section class="flex flex-col gap-2">
           <p class="text-sm">{m.brand_extract_round_rejected({ round: String(currentRound) })}</p>
-          <button
-            type="button"
-            class="self-start rounded border px-3 py-2 text-sm disabled:opacity-50"
-            disabled={busy}
-            onclick={() => void retryPropose()}
-          >
+          <Button variant="outline" class="self-start" disabled={busy} onclick={() => void retryPropose()}>
             {m.brand_extract_propose_now()}
-          </button>
+          </Button>
         </section>
       {/if}
 
       {#if judged}
         <section class="flex flex-col gap-3 rounded border-2 border-neutral-900 dark:border-foreground/40 p-4">
-          <h2 class="text-lg font-medium">
+          <Heading level={3}>
             {m.brand_extract_chosen_from({ round: String(judged.round), label: judged.candidate?.label ?? m.brand_extract_candidate() })}
-          </h2>
+          </Heading>
           {#if judged.candidate}
             <SpecimenMini title={sessionTitle || m.brand_extract_untitled_site()} candidate={judged.candidate} />
           {/if}
@@ -321,21 +307,16 @@
                 bind:value={name}
               />
             </DictationField>
-            <button
-              type="button"
-              class="self-start rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
-              disabled={!canAccept}
-              onclick={() => void accept()}
-            >
+            <Button class="self-start" disabled={!canAccept} onclick={() => void accept()}>
               {m.brand_extract_accept()}
-            </button>
+            </Button>
           </div>
         </section>
       {/if}
 
       {#if screenshotB64}
         <section class="flex flex-col gap-2">
-          <h2 class="text-lg font-medium">{m.brand_extract_live_capture()}</h2>
+          <Heading level={3}>{m.brand_extract_live_capture()}</Heading>
           <img
             class="w-full max-w-3xl rounded border"
             alt={m.brand_extract_captured_site()}
@@ -347,7 +328,7 @@
       {#if guide}
         {@const guideHref = resolve(`/api/brand/extract/session/${encodeURIComponent(sessionId)}/guide`)}
         <section class="flex flex-col gap-2" data-testid="extract-guide-preview">
-          <h2 class="text-lg font-medium">{m.brand_extract_guide_compare()}</h2>
+          <Heading level={3}>{m.brand_extract_guide_compare()}</Heading>
           {#if guide.mime === 'application/pdf'}
             <iframe
               class="min-h-[70vh] w-full max-w-3xl rounded border"

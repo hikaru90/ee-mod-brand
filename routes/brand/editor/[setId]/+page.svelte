@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Badge, Button, Heading } from 'eigen-sdk/official/ui'
   import type { BrandSeeds } from '../../../../style-format/seeds'
   import type { load } from './+page.server'
   import { converter, formatHex, parse } from 'culori'
@@ -177,17 +178,15 @@
         }}
       />
     </label>
-    <span class="rounded-full bg-neutral-200 dark:bg-muted px-2 py-0.5 text-xs font-medium uppercase"
-      >{set.status}</span
-    >
-    <button
-      type="button"
-      class="ml-auto rounded border px-3 py-1 text-sm hover:bg-neutral-100 dark:hover:bg-muted"
+    <Badge variant="secondary" class="uppercase">{set.status}</Badge>
+    <Button
+      variant="outline"
+      class="ml-auto"
       aria-pressed={dark}
       onclick={() => (dark = !dark)}
     >
       {dark ? m.brand_editor_dark_preview() : m.brand_editor_light_preview()}
-    </button>
+    </Button>
   </header>
 
   {#if error}
@@ -213,23 +212,16 @@
     <aside class="flex w-96 shrink-0 flex-col gap-6 overflow-y-auto border-l bg-card p-4">
       {#if selectedSection}
         <div class="flex flex-col gap-2 rounded border border-amber-400 dark:border-warning/35 bg-amber-50 dark:bg-warning/10 p-3">
-          <h2 class="text-sm font-semibold">{m.brand_editor_driven_by({ section: selectedSection })}</h2>
+          <Heading level={3}>{m.brand_editor_driven_by({ section: selectedSection })}</Heading>
           <ul class="flex flex-wrap gap-1">
             {#each SECTION_DRIVERS[selectedSection] as token (token)}
               <li>
                 {#if CONTROLLED.has(token)}
-                  <button
-                    type="button"
-                    class="rounded bg-card px-1.5 py-0.5 font-mono text-xs underline hover:bg-neutral-100 dark:hover:bg-muted"
-                    onclick={() => scrollToControl(token)}
-                  >
+                  <Button variant="outline" size="xs" class="font-mono underline" onclick={() => scrollToControl(token)}>
                     {token}
-                  </button>
+                  </Button>
                 {:else}
-                  <span
-                    class="rounded bg-neutral-100 dark:bg-muted px-1.5 py-0.5 font-mono text-xs text-neutral-500 dark:text-muted-foreground"
-                    >{token}</span
-                  >
+                  <Badge variant="muted" class="font-mono">{token}</Badge>
                 {/if}
               </li>
             {/each}
@@ -238,7 +230,7 @@
       {/if}
 
       <section class="flex flex-col gap-3">
-        <h2 class="text-lg font-medium">{m.brand_editor_seeds()}</h2>
+        <Heading level={3}>{m.brand_editor_seeds()}</Heading>
         {#if seedForm}
           <p class="text-xs text-neutral-500 dark:text-muted-foreground">
             {m.brand_editor_seeds_hint()}
@@ -455,14 +447,9 @@
               </span>
             </label>
 
-            <button
-              type="button"
-              class="self-start rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
-              disabled={busy}
-              onclick={applySeeds}
-            >
+            <Button class="self-start" disabled={busy} onclick={applySeeds}>
               {busy ? m.brand_extract_working() : m.brand_editor_apply_seeds()}
-            </button>
+            </Button>
           </div>
         {:else}
           <p class="text-sm text-neutral-500 dark:text-muted-foreground">
@@ -472,7 +459,7 @@
       </section>
 
       <section class="flex flex-col gap-2">
-        <h2 class="text-lg font-medium">{m.brand_editor_resolved_values()}</h2>
+        <Heading level={3}>{m.brand_editor_resolved_values()}</Heading>
         <p class="text-xs text-neutral-500 dark:text-muted-foreground">
           {m.brand_editor_resolved_hint()}
         </p>

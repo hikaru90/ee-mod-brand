@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button, Heading, Text } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
   import type { ShownError } from 'eigen-sdk/official/ui'
   import { m } from '../../../ui/m'
@@ -36,9 +37,9 @@
 
 <div class="grid gap-4 @lg:grid-cols-2">
   <section class="flex flex-col gap-2 rounded border p-4" data-testid="extract-from-url">
-    <h3 class="text-sm font-semibold">{m.brand_extract_from_website()}</h3>
+    <Heading level={3}>{m.brand_extract_from_website()}</Heading>
     <label class="text-sm font-medium" for="extract-url">{m.brand_extract_site_url()}</label>
-    <div class="flex gap-2">
+    <div class="flex items-center gap-2">
       <input
         id="extract-url"
         class="w-full rounded border px-3 py-2 text-sm"
@@ -49,14 +50,9 @@
         placeholder={m.brand_extract_url_placeholder()}
         bind:value={url}
       />
-      <button
-        type="button"
-        class="shrink-0 rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
-        disabled={busy || url.trim().length === 0}
-        onclick={() => oncapture(url.trim())}
-      >
+      <Button disabled={busy || url.trim().length === 0} onclick={() => oncapture(url.trim())}>
         {busy ? m.brand_extract_working() : m.brand_extract_capture_propose()}
-      </button>
+      </Button>
     </div>
     {#if captureError}
       <ErrorNotice
@@ -69,9 +65,9 @@
   </section>
 
   <section class="flex flex-col gap-2 rounded border p-4" data-testid="extract-from-guide">
-    <h3 class="text-sm font-semibold">{m.brand_extract_from_guide()}</h3>
+    <Heading level={3}>{m.brand_extract_from_guide()}</Heading>
     <label class="text-sm font-medium" for="extract-guide">{m.brand_extract_brand_guide()}</label>
-    <div class="flex gap-2">
+    <div class="flex items-center gap-2">
       <input
         id="extract-guide"
         class="w-full rounded border px-3 py-2 text-sm"
@@ -79,18 +75,16 @@
         accept={GUIDE_ACCEPT}
         onchange={chooseFile}
       />
-      <button
-        type="button"
-        class="shrink-0 rounded bg-primary px-4 py-2 text-sm text-primary-foreground disabled:opacity-50"
+      <Button
         disabled={busy || file === null}
         onclick={() => {
           if (file) onupload(file)
         }}
       >
         {busy ? m.brand_extract_working() : m.brand_extract_upload_propose()}
-      </button>
+      </Button>
     </div>
-    <p class="text-xs text-muted-foreground">{GUIDE_LIMITS_TEXT}</p>
+    <Text as="p" size="small" tone="muted">{GUIDE_LIMITS_TEXT}</Text>
     {#if uploadError}
       <ErrorNotice
         testid="upload-error"

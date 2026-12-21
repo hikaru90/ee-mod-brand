@@ -42,8 +42,8 @@
 >
   <header><MaterialMark {setName} {logoUrl} /></header>
   <div class="flex flex-col gap-4">
-    <h3 class="font-display text-4xl leading-tight break-words">{headline}</h3>
-    <p class="text-base break-words text-foreground/75">{body}</p>
+    <p class="font-display leading-tight break-words" style="font-size: 2.25rem">{headline}</p>
+    <p class="break-words text-foreground/75" style="font-size: 1rem; line-height: 1.5rem">{body}</p>
   </div>
   <footer class="flex flex-col gap-3">
     <MaterialCta {cta} />

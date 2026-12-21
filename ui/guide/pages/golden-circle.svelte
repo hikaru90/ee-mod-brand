@@ -44,15 +44,15 @@
     </svg>
     <div class="absolute inset-x-0 top-[2.2%] text-center">{@render cap(label('what'))}</div>
     <div class="absolute top-[7.6%] left-[25%] w-[50%]">
-      <GuideArea {guide} id="what" label={label('what')} rows={3} grow={false} class="text-center text-[0.8125rem] leading-snug" />
+      <GuideArea {guide} id="what" label={label('what')} rows={3} grow={false} class="text-center type-small leading-snug" />
     </div>
     <div class="absolute inset-x-0 top-[20.5%] text-center">{@render cap(label('how'))}</div>
     <div class="absolute top-[26.4%] left-[29%] w-[42%]">
-      <GuideArea {guide} id="how" label={label('how')} rows={5} grow={false} class="text-center text-[0.8125rem] leading-snug" />
+      <GuideArea {guide} id="how" label={label('how')} rows={5} grow={false} class="text-center type-small leading-snug" />
     </div>
     <div class="absolute inset-x-0 top-[51.5%] text-center">{@render cap(label('why'))}</div>
     <div class="absolute top-[56.4%] left-[35.5%] w-[29%]">
-      <GuideArea {guide} id="why" label={label('why')} rows={6} grow={false} class="text-center text-[0.8125rem] leading-snug" />
+      <GuideArea {guide} id="why" label={label('why')} rows={6} grow={false} class="text-center type-small leading-snug" />
     </div>
     <div class="absolute top-[86.2%] left-[25%] w-[50%] text-center">
       <span class="block text-xs text-muted-foreground">{label('known')}</span>

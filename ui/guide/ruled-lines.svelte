@@ -59,7 +59,7 @@
         }}
       ></textarea>
       {#if line.trim() !== '' && guide.canEdit}
-        <button type="button" class="mt-0.5 rounded-full p-0.5 text-muted-foreground opacity-0 group-focus-within/line:opacity-100 group-hover/line:opacity-100 hover:text-foreground focus-visible:opacity-100" aria-label={m.brand_guide_remove_line({ n: i + 1 })} onclick={() => guide.removeLine(field.id, i)}><X class="size-3.5" /></button>
+        <button type="button" class="mt-0.5 rounded-full p-0.5 text-muted-foreground opacity-0 group-focus-within/line:opacity-100 group-hover/line:opacity-100 hover:text-foreground focus-visible:opacity-100" aria-label={m.brand_guide_remove_line({ n: i + 1 })} onclick={() => guide.removeLine(field.id, i)}><X class="size-3" /></button>
       {/if}
     </div>
   {/each}

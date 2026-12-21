@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../../guide/guide-state.svelte'
   import CornerLeftDown from '@lucide/svelte/icons/corner-left-down'
   import { m } from '../../m'
@@ -75,20 +76,21 @@
     {@const on = chosen?.id === frame.id}
     <div class="flex items-start gap-3 {frames.length > 1 && !on ? 'opacity-55 focus-within:opacity-100 hover:opacity-100' : ''}" data-testid="guide-frame-{frame.id}">
       {#if frames.length > 1}
-        <button
-          type="button"
+        <Button
+          variant="outline"
+          size="icon-xs"
           role="radio"
           aria-checked={on}
           aria-label={frame.label[loc]}
-          class="mt-3 grid size-5 shrink-0 place-items-center rounded-full border-[1.5px] border-foreground/70 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+          class="mt-2.5 rounded-full"
           onclick={() => choose(frame)}
         >
           {#if on}<span class="size-2.5 rounded-full bg-foreground"></span>{/if}
-        </button>
+        </Button>
       {/if}
       <div class="flex min-w-0 flex-1 flex-col gap-3">
         {#if frames.length > 1}<span class="text-xs text-muted-foreground">{frame.label[loc]}</span>{/if}
-        <div class="flex flex-wrap items-start gap-x-2.5 gap-y-4 text-xl sm:text-[1.375rem]">
+        <div class="flex flex-wrap items-start gap-x-2.5 gap-y-4 type-section">
           {#each pieces(frame.text[loc]) as piece, i (i)}
             {#if piece.startsWith('{')}
               {@const blank = piece.slice(1, -1)}
@@ -99,7 +101,7 @@
                 <!-- Empty, the blank is as tall as its placeholder needs (field sizing ignores the placeholder). -->
                 <textarea
                   rows={value === '' && hint.length > (blanksOf(frame.text[loc]).length > 1 ? 45 : 90) ? 2 : 1}
-                  class="{value === '' ? '' : 'field-sizing-content'} w-full resize-none overflow-hidden border-b-2 border-foreground/60 bg-transparent pb-1 text-lg leading-snug outline-none placeholder:text-base placeholder:text-muted-foreground focus:border-foreground sm:text-xl {guide.example ? 'placeholder:italic' : ''}"
+                  class="{value === '' ? '' : 'field-sizing-content'} w-full resize-none overflow-hidden border-b-2 border-foreground/60 bg-transparent pb-1 type-section leading-snug outline-none placeholder:text-muted-foreground focus:border-foreground {guide.example ? 'placeholder:italic' : ''}"
                   aria-label={f.label[loc]}
                   placeholder={hint}
                   {value}
@@ -111,11 +113,12 @@
                   <span class="mt-2 flex flex-wrap items-center gap-1.5 text-sm">
                     <span class="text-xs text-muted-foreground">{m.brand_guide_from({ where: offer.from })}</span>
                     {#each offer.texts as t (t)}
-                      <button
-                        type="button"
-                        class="max-w-full truncate rounded-full bg-muted px-2.5 py-0.5 text-left text-sm transition-colors hover:bg-[var(--tone-yellow)]/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                      <Button
+                        variant="secondary"
+                        size="xs"
+                        class="max-w-full justify-start truncate"
                         title={t}
-                        onclick={() => take(frame, blank, t, offer.verb === true)}>{t}</button
+                        onclick={() => take(frame, blank, t, offer.verb === true)}><span class="truncate">{t}</span></Button
                       >
                     {/each}
                   </span>
@@ -132,7 +135,7 @@
   {/each}
 
   <!-- Greyed below the frames, like on paper: each frame filled with the example company's blanks. -->
-  <div class="flex flex-col gap-1.5 text-lg leading-relaxed text-muted-foreground" data-testid="guide-frame-example">
+  <div class="flex flex-col gap-1.5 type-section leading-relaxed text-muted-foreground" data-testid="guide-frame-example">
     <span class="text-xs tracking-[0.08em] uppercase">{m.brand_guide_for_example()}</span>
     {#each frames as frame (frame.id)}
       <p>
@@ -144,14 +147,14 @@
   <div class="flex flex-col gap-2 rounded-lg bg-muted/60 p-4 sm:p-5">
     <div class="flex flex-wrap items-center justify-between gap-2">
       <label for="guide-statement" class="text-sm font-medium">{result.label[loc]}</label>
-      <span class="flex items-center gap-1.5 text-xs text-muted-foreground"><CornerLeftDown class="size-3.5" aria-hidden="true" />{m.brand_guide_into_framework()}</span>
+      <span class="flex items-center gap-1.5 text-xs text-muted-foreground"><CornerLeftDown class="size-3" aria-hidden="true" />{m.brand_guide_into_framework()}</span>
     </div>
     <DictationField field={statementEl} kind="textarea" disabled={!guide.canEdit} testid="guide-statement-voice">
     <textarea
       bind:this={statementEl}
       id="guide-statement"
       rows="2"
-      class="field-sizing-content w-full resize-none rounded-sm bg-transparent pr-10 text-lg leading-snug outline-none focus:bg-background/60 placeholder:text-muted-foreground sm:text-xl"
+      class="field-sizing-content w-full resize-none rounded-sm bg-transparent pr-10 type-section leading-snug outline-none focus:bg-background/60 placeholder:text-muted-foreground"
       placeholder={m.brand_guide_statement_placeholder()}
       value={statement}
       disabled={!guide.canEdit}

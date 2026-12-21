@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Heading, Text } from 'eigen-sdk/official/ui'
   import type { PdfPages } from './social-pdf'
   import { resolve } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
@@ -525,9 +526,9 @@
   </div>
 
   <div class="flex flex-col gap-4">
-    <h3 class="text-sm font-medium">{m.brand_social_captions()}</h3>
+    <Heading level={3}>{m.brand_social_captions()}</Heading>
     {#if networks.length === 0}
-      <p class="text-sm text-muted-foreground">{m.brand_social_pick_network()}</p>
+      <Text as="p" tone="muted">{m.brand_social_pick_network()}</Text>
     {/if}
     {#each networks as n (n)}
       <div class="flex flex-col gap-1.5">

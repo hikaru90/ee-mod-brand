@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Heading, Item } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../guide/guide-state.svelte'
   import type { Snippet } from 'svelte'
   import { m } from '../m'
@@ -35,17 +36,17 @@
 {#snippet entry(stepId: string, label: string, filled: boolean, body: Snippet)}
   {@const active = guide.stepId === stepId}
   {@const status = statusOf(g, stepById(stepId))}
+  <Item.Root class="-mx-3 grid w-[calc(100%+1.5rem)] items-start gap-x-5 gap-y-0.5 text-left sm:grid-cols-[8.5rem_minmax(0,1fr)] {active ? 'bg-[#ffc800]/20 [button]:hover:bg-[#ffc800]/20' : ''}">
+  {#snippet child({ props })}
   <button
+    {...props}
     type="button"
-    class="-mx-3 grid w-[calc(100%+1.5rem)] gap-x-5 gap-y-0.5 rounded-md px-3 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden sm:grid-cols-[8.5rem_minmax(0,1fr)] {active
-      ? 'bg-[#ffc800]/20'
-      : 'hover:bg-muted/60'}"
     aria-current={active ? 'step' : undefined}
     data-entry={stepId}
     onclick={() => onopen(stepId)}
   >
     <span class="text-sm text-muted-foreground">{label}</span>
-    <span class="min-w-0 text-[0.9375rem] leading-relaxed break-words">
+    <span class="min-w-0 type-body leading-relaxed break-words">
       {#if filled}
         {@render body()}
         {#if status === 'again'}
@@ -59,11 +60,13 @@
       {/if}
     </span>
   </button>
+  {/snippet}
+  </Item.Root>
 {/snippet}
 
 {#snippet chapter(title: string, body: Snippet)}
   <section class="flex flex-col gap-1 border-t border-foreground pt-3">
-    <h3 class="mb-1 text-lg font-medium tracking-[-0.02em]">{title}</h3>
+    <Heading level={3} class="mb-1">{title}</Heading>
     {@render body()}
   </section>
 {/snippet}
@@ -71,8 +74,8 @@
 <article class="flex flex-col gap-9 rounded-lg bg-card px-6 py-8 text-card-foreground sm:px-10 sm:py-10" aria-label={m.brand_guide_sheet()} data-testid="guide-sheet">
   <header class="flex flex-col gap-4">
     {#if textOf(g, 'logo')}<img src={pictureUrl(textOf(g, 'logo'))} alt={m.brand_guide_sheet_logo()} class="h-14 max-w-48 self-start object-contain object-left" />{/if}
-    <h2 class="text-3xl font-medium tracking-[-0.03em] break-words">{textOf(g, 'name') || m.brand_guide_sheet_name()}</h2>
-    {#if tagline}<p class="text-xl leading-snug">{tagline}</p>{/if}
+    <Heading level={2} class="type-title break-words">{textOf(g, 'name') || m.brand_guide_sheet_name()}</Heading>
+    {#if tagline}<p class="type-section leading-snug">{tagline}</p>{/if}
     {#if textOf(g, 'short')}<p class="max-w-prose leading-relaxed">{textOf(g, 'short')}</p>{/if}
   </header>
 
@@ -135,7 +138,7 @@
           {#each colours as c, i (i)}<span class="text-sm"><span class="font-mono">{c.hex}</span> {c.job}</span>{/each}
         </span>
       {/if}
-      {#if textOf(g, 'typeHead')}<span class="block" style={headFont}><span class="text-2xl">{textOf(g, 'typeHead')}</span> {m.brand_guide_sheet_headings()}</span>{/if}
+      {#if textOf(g, 'typeHead')}<span class="block" style={headFont}><span class="type-title">{textOf(g, 'typeHead')}</span> {m.brand_guide_sheet_headings()}</span>{/if}
       {#if textOf(g, 'typeBody')}<span class="block">{m.brand_guide_sheet_text({ name: textOf(g, 'typeBody') })}</span>{/if}
       {#if textOf(g, 'images')}<span class="block">{m.brand_guide_sheet_pictures({ text: textOf(g, 'images') })}</span>{/if}
       {#if textOf(g, 'layout')}<span class="block">{m.brand_guide_sheet_layout({ text: textOf(g, 'layout') })}</span>{/if}

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button, Heading, PillTabs } from 'eigen-sdk/official/ui'
   import type { load } from './+page.server'
   import { onMount } from 'svelte'
   import { prefersReducedMotion } from 'svelte/motion'
@@ -73,7 +74,7 @@
   <header class="flex flex-wrap items-end justify-between gap-4">
     <div class="flex flex-col gap-2">
       <PickerBreadcrumb trail={data.trail} />
-      <h2 class="text-base font-semibold tracking-tight">{levelTitle}</h2>
+      <Heading level={2}>{levelTitle}</Heading>
       {#if data.active}
         <p class="text-muted-foreground text-sm" data-testid="active-style">
           {m.brand_picker_active_style()}
@@ -100,24 +101,16 @@
         </p>
       {/if}
     </div>
-    <div
-      class="border-border bg-muted inline-flex rounded-lg border p-0.5 text-sm"
+    <PillTabs
       role="group"
-      aria-label={m.brand_picker_preview_mode()}
-    >
-      {#each ['light', 'dark'] as const as option (option)}
-        <button
-          type="button"
-          aria-pressed={mode === option}
-          class="rounded-md px-3 py-1.5 capitalize transition-colors {mode === option
-            ? 'bg-background text-foreground shadow-sm'
-            : 'text-muted-foreground hover:text-foreground'}"
-          onclick={() => (mode = option)}
-        >
-          {option === 'light' ? m.brand_picker_mode_light() : m.brand_picker_mode_dark()}
-        </button>
-      {/each}
-    </div>
+      label={m.brand_picker_preview_mode()}
+      tabs={[
+        { id: 'light' as const, label: m.brand_picker_mode_light() },
+        { id: 'dark' as const, label: m.brand_picker_mode_dark() },
+      ]}
+      current={mode}
+      onselect={(id) => (mode = id)}
+    />
   </header>
 
   {#key data.current?.id ?? ''}
@@ -142,14 +135,9 @@
                 {m.brand_picker_is_active()}
               </p>
             {:else if data.canChoose}
-              <button
-                type="button"
-                class="bg-primary text-primary-foreground self-start rounded-md px-5 py-2.5 text-sm font-medium disabled:opacity-50"
-                disabled={choosing}
-                onclick={() => void choose(node.id)}
-              >
+              <Button class="self-start" disabled={choosing} onclick={() => void choose(node.id)}>
                 {choosing ? m.brand_picker_choosing() : m.brand_picker_choose()}
-              </button>
+              </Button>
             {:else}
               <p class="text-muted-foreground text-sm">
                 {m.brand_picker_owner_only()}

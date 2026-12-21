@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Heading, Text } from 'eigen-sdk/official/ui'
   import type { load } from './+page.server'
   import { page } from 'eigen-sdk/official/ui'
   import type { PageProps } from 'eigen-sdk/official/ui/types'
@@ -16,8 +17,8 @@
 
 <div class="mt-8 flex w-full flex-col gap-6">
   <header class="flex flex-col gap-1">
-    <h2 class="text-base font-semibold tracking-tight">{m.brand_social_heading()}</h2>
-    <p class="text-sm text-muted-foreground">{m.brand_social_intro()}</p>
+    <Heading level={2}>{m.brand_social_heading()}</Heading>
+    <Text as="p" tone="muted">{m.brand_social_intro()}</Text>
   </header>
   <SocialLibrary
     posts={data.posts}

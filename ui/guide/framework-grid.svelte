@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Heading, Item } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../guide/guide-state.svelte'
   import Check from '@lucide/svelte/icons/check'
   import { m } from '../m'
@@ -69,17 +70,19 @@
   <div class="grid gap-y-8 rounded-xl bg-card px-4 py-6 text-card-foreground sm:px-8 sm:py-8 @3xl:grid-cols-3 @3xl:gap-y-0" data-testid="guide-framework">
     {#each columns as col, ci (col.pillar)}
       <section class="flex min-w-0 flex-col {ci < 2 ? 'lg:border-r-2 lg:border-foreground/80' : ''}" aria-labelledby="pillar-{col.pillar}">
-        <h3 id="pillar-{col.pillar}" class="pb-4 text-center text-sm font-semibold">{PILLARS.find((p) => p.id === col.pillar)!.title[loc]}</h3>
+        <Heading level={3} id="pillar-{col.pillar}" class="justify-center pb-4 text-center">{PILLARS.find((p) => p.id === col.pillar)!.title[loc]}</Heading>
         {#each col.parts as p, ri (p.id)}
           {@const st = stateOf(p.id)}
           {@const text = statement(p.id)}
           {@const pr = progress(p.id)}
           <div class="flex min-h-28 lg:min-h-36">
-            <span class="w-8 shrink-0 rotate-180 text-center text-[0.8125rem] font-semibold [writing-mode:vertical-rl]">{p.title[loc]}</span>
+            <span class="w-8 shrink-0 rotate-180 text-center type-small font-semibold [writing-mode:vertical-rl]">{p.title[loc]}</span>
             <div class="flex min-w-0 flex-1 py-1.5 lg:mr-4 {ri > 0 ? 'border-t-2 border-foreground/80' : ''}">
+            <Item.Root class="group/cell min-w-0 flex-1 flex-col flex-nowrap items-stretch gap-2 text-left disabled:cursor-default">
+            {#snippet child({ props })}
             <button
+              {...props}
               type="button"
-              class="group/cell flex min-w-0 flex-1 flex-col gap-2 rounded-md px-3 py-2.5 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden enabled:hover:bg-muted/60 disabled:cursor-default"
               disabled={!p.statement}
               data-testid="guide-part-{p.id}"
               onclick={() => open(p.id)}
@@ -87,7 +90,7 @@
               <span class="flex items-center justify-between gap-2 text-xs text-muted-foreground">
                 <span class="tabular-nums">{p.number}</span>
                 {#if st === 'decided'}
-                  <span class="flex items-center gap-1 text-foreground"><Check class="size-3.5" aria-hidden="true" />{m.brand_guide_status_decided()}</span>
+                  <span class="flex items-center gap-1 text-foreground"><Check class="size-3" aria-hidden="true" />{m.brand_guide_status_decided()}</span>
                 {:else if st === 'again'}
                   <span class="text-warning">{m.brand_guide_status_again()}</span>
                 {:else if st === 'started'}
@@ -99,11 +102,13 @@
               {#if !p.statement}
                 <span class="text-sm text-muted-foreground">{m.brand_guide_part_later()}</span>
               {:else if text}
-                <span class="line-clamp-5 text-[0.9375rem] leading-snug break-words {st === 'decided' ? '' : 'text-muted-foreground'}">{text}</span>
+                <span class="line-clamp-5 type-body leading-snug break-words {st === 'decided' ? '' : 'text-muted-foreground'}">{text}</span>
               {:else}
                 <span class="text-sm text-muted-foreground">{p.question[loc]}</span>
               {/if}
             </button>
+            {/snippet}
+            </Item.Root>
             </div>
           </div>
         {/each}

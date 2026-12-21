@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../../guide/guide-state.svelte'
   import Plus from '@lucide/svelte/icons/plus'
   import X from '@lucide/svelte/icons/x'
@@ -53,7 +54,7 @@
     <div class="flex flex-wrap items-center gap-1.5">
       <span class="mr-1 text-xs text-muted-foreground">{m.brand_guide_from({ where: `${stepById('valueList').number} ${stepById('valueList').title[loc]}` })}</span>
       {#each offered as v (v)}
-        <button type="button" class="rounded-full bg-muted px-2.5 py-0.5 text-sm transition-colors hover:bg-[var(--tone-yellow)]/30 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-40" disabled={filled >= field.max} onclick={() => takeValue(v)}>{v}</button>
+        <Button variant="secondary" size="xs" disabled={filled >= field.max} onclick={() => takeValue(v)}>{v}</Button>
       {/each}
     </div>
   {/if}
@@ -66,7 +67,7 @@
           <div class="flex min-w-0 flex-1 flex-col gap-1">
             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:flex-nowrap">
               <input
-                class="w-full min-w-0 bg-transparent text-[1.0625rem] font-medium outline-none placeholder:font-normal placeholder:text-muted-foreground sm:w-56 sm:shrink-0 {guide.example ? 'placeholder:italic' : ''}"
+                class="w-full min-w-0 bg-transparent type-body font-medium outline-none placeholder:font-normal placeholder:text-muted-foreground sm:w-56 sm:shrink-0 {guide.example ? 'placeholder:italic' : ''}"
                 aria-label="{col('name').label[loc]} {i + 1}"
                 placeholder={hint('name', row, i)}
                 value={row.name ?? ''}
@@ -106,7 +107,7 @@
 
     <aside class="flex flex-col text-muted-foreground {guide.example ? 'lg:invisible' : ''}" aria-label={m.brand_guide_for_example()}>
       <span class="mb-2 text-xs tracking-[0.08em] uppercase">{m.brand_guide_for_example()}</span>
-      {#if KIND_NAME?.type === 'cards'}<span class="mb-1 text-lg italic">{KIND_NAME.options.find((o) => o.id === guide.shownKind)?.text[loc]}</span>{/if}
+      {#if KIND_NAME?.type === 'cards'}<span class="mb-1 type-section italic">{KIND_NAME.options.find((o) => o.id === guide.shownKind)?.text[loc]}</span>{/if}
       {#each exampleRows as r, i (i)}
         <span class="border-b-[1.5px] border-foreground/10 py-2.5">{r.name} — {r.means}</span>
       {/each}

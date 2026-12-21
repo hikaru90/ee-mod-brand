@@ -24,7 +24,7 @@
 {:else}
   <section class="specimen" style={varsStyle}>
     <header class="specimen-header">
-      <h1>{title}</h1>
+      <p class="sp-h1">{title}</p>
       <nav>
         <a href="#product" onclick={(e) => e.preventDefault()}>{m.brand_sample_product()}</a>
         <a href="#pricing" onclick={(e) => e.preventDefault()}>{m.brand_sample_pricing()}</a>
@@ -33,12 +33,12 @@
     </header>
     <div class="cards">
       <article class="card">
-        <h2>{m.brand_extract_specimen_card()}</h2>
+        <p class="sp-h2">{m.brand_extract_specimen_card()}</p>
         <p>{m.brand_extract_specimen_card_body()}</p>
         <p class="muted">{m.brand_extract_specimen_muted()}</p>
       </article>
       <article class="card">
-        <h2>{m.brand_extract_specimen_second_card()}</h2>
+        <p class="sp-h2">{m.brand_extract_specimen_second_card()}</p>
         <p>{m.brand_extract_specimen_second_card_body()}</p>
       </article>
     </div>
@@ -67,8 +67,9 @@
     justify-content: space-between;
     gap: var(--space-2, 0.5rem);
   }
-  .specimen h1 {
+  .specimen .sp-h1 {
     margin: 0;
+    font-weight: 700;
     font-family: var(--font-display, inherit);
     font-size: var(--text-step-3, 1.5rem);
     line-height: var(--text-step-3-lh, 1.2);
@@ -98,8 +99,9 @@
     border-radius: var(--radius-lg, 0.25rem);
     box-shadow: var(--shadow-1, none);
   }
-  .specimen h2 {
+  .specimen .sp-h2 {
     margin: 0 0 var(--space-1, 0.25rem);
+    font-weight: 700;
     font-size: var(--text-step-1, 1.1rem);
     line-height: var(--text-step-1-lh, 1.3);
   }

@@ -41,16 +41,16 @@
   <ul class="columns-2 gap-x-6 sm:columns-3 lg:columns-4" data-testid="guide-values">
     {#each options as o (o.id)}
       <li class="break-inside-avoid py-[3px]">
-        <CircleWord picked={on.includes(o.id)} ghost={ghost.includes(o.id)} hint={hinted.includes(o.id)} class="px-1 text-[1.0625rem] text-foreground/85" onclick={() => guide.toggle(field.id, o.id, on)}>{o.label[loc]}</CircleWord>
+        <CircleWord picked={on.includes(o.id)} ghost={ghost.includes(o.id)} hint={hinted.includes(o.id)} class="px-1 type-body text-foreground/85" onclick={() => guide.toggle(field.id, o.id, on)}>{o.label[loc]}</CircleWord>
       </li>
     {/each}
     {#each own as v, i (i)}
       <li class="break-inside-avoid py-[3px]">
-        <CircleWord picked class="px-1 text-[1.0625rem]" onclick={() => removeOwn(i)}>{v}</CircleWord>
+        <CircleWord picked class="px-1 type-body" onclick={() => removeOwn(i)}>{v}</CircleWord>
       </li>
     {/each}
     {#each ghostOwn as v (v)}
-      <li class="break-inside-avoid py-[3px]"><span class="relative inline-flex px-1 text-[1.0625rem] text-muted-foreground italic">{v}<svg class="pointer-events-none absolute -inset-x-2.5 -inset-y-1.5 h-[calc(100%+0.75rem)] w-[calc(100%+1.25rem)]" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="50" cy="20" rx="47" ry="17" fill="none" vector-effect="non-scaling-stroke" class="stroke-foreground/30 [stroke-dasharray:4_4] [stroke-width:1.5]" /></svg></span></li>
+      <li class="break-inside-avoid py-[3px]"><span class="relative inline-flex px-1 type-body text-muted-foreground italic">{v}<svg class="pointer-events-none absolute -inset-x-2.5 -inset-y-1.5 h-[calc(100%+0.75rem)] w-[calc(100%+1.25rem)]" viewBox="0 0 100 40" preserveAspectRatio="none" aria-hidden="true"><ellipse cx="50" cy="20" rx="47" ry="17" fill="none" vector-effect="non-scaling-stroke" class="stroke-foreground/30 [stroke-dasharray:4_4] [stroke-width:1.5]" /></svg></span></li>
     {/each}
   </ul>
   {#if guide.canEdit && own.length < ownField.max}

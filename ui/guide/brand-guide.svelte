@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Heading, Text } from 'eigen-sdk/official/ui'
   import ArrowRight from '@lucide/svelte/icons/arrow-right'
   import Check from '@lucide/svelte/icons/check'
   import Lock from '@lucide/svelte/icons/lock'
@@ -89,8 +90,8 @@
     <section class="flex flex-col gap-8" aria-labelledby="guide-home-title" data-testid="guide-home-page">
       <header class="flex flex-col gap-3">
         <span class="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">{m.brand_guide_framework()}</span>
-        <h2 id="guide-home-title" class="text-3xl leading-tight font-medium tracking-[-0.03em] break-words sm:text-4xl">{name ? m.brand_guide_home_title({ name }) : m.brand_guide_home_title_unnamed()}</h2>
-        <p class="max-w-2xl text-[1.0625rem] leading-relaxed text-muted-foreground">{m.brand_guide_home_intro()}</p>
+        <Heading level={1} as="h2" id="guide-home-title" class="break-words">{name ? m.brand_guide_home_title({ name }) : m.brand_guide_home_title_unnamed()}</Heading>
+        <Text as="p" tone="muted" class="max-w-2xl">{m.brand_guide_home_intro()}</Text>
       </header>
 
       {#if !started}
@@ -120,7 +121,7 @@
         {#each [{ id: 'canvas', title: m.brand_guide_check_title(), text: m.brand_guide_check_text() }, ...AROUND.map((p) => ({ id: stepsOf(p)[0]!.id, title: PILLARS.find((x) => x.id === p)!.title[locale], text: PILLARS.find((x) => x.id === p)!.question[locale] }))] as card (card.id)}
           {@const st = statusOf(g, stepById(card.id))}
           <button type="button" class="flex flex-col gap-1 rounded-xl bg-card p-4 text-left transition-colors hover:bg-secondary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden" onclick={() => open(card.id)} data-testid="guide-around-{card.id}">
-            <span class="flex items-center justify-between gap-2 font-medium">{card.title}{#if st === 'locked'}<Lock class="size-3.5 text-muted-foreground" aria-label={m.brand_guide_status_locked()} />{:else if st === 'decided'}<Check class="size-3.5" aria-label={m.brand_guide_status_decided()} />{/if}</span>
+            <span class="flex items-center justify-between gap-2 font-medium">{card.title}{#if st === 'locked'}<Lock class="size-3 text-muted-foreground" aria-label={m.brand_guide_status_locked()} />{:else if st === 'decided'}<Check class="size-3" aria-label={m.brand_guide_status_decided()} />{/if}</span>
             <span class="text-sm text-muted-foreground">{card.text}</span>
           </button>
         {/each}

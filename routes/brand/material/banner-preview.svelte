@@ -46,7 +46,7 @@
   >
     <div class="flex min-w-0 flex-col gap-2">
       <MaterialMark {setName} {logoUrl} />
-      <h3 class="font-display text-2xl leading-tight break-words">{headline}</h3>
+      <p class="font-display leading-tight break-words" style="font-size: 1.5rem">{headline}</p>
       <p class="text-sm break-words text-foreground/75">{body}</p>
     </div>
     <div class="flex shrink-0 flex-col items-end gap-3">
@@ -65,7 +65,7 @@
   >
     <header><MaterialMark {setName} {logoUrl} /></header>
     <div class="flex flex-col gap-4">
-      <h3 class="font-display text-3xl leading-tight break-words">{headline}</h3>
+      <p class="font-display leading-tight break-words" style="font-size: 1.875rem">{headline}</p>
       <p class="text-sm break-words text-foreground/75">{body}</p>
       <MaterialCta {cta} />
     </div>

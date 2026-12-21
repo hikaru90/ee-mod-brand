@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Empty } from 'eigen-sdk/official/ui'
   import { replaceState, resolve } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
   import { Button } from 'eigen-sdk/official/ui'
@@ -195,15 +196,12 @@
   </div>
 
   {#if posts.length === 0}
-    <div
-      class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-border px-6 py-16 text-center"
-      data-testid="social-empty"
-    >
-      <h3 class="text-base font-semibold">{m.brand_social_empty_title()}</h3>
-      <p class="max-w-sm text-sm text-muted-foreground">
-        {m.brand_social_empty_body()}
-      </p>
-    </div>
+    <Empty.Root class="border border-dashed" data-testid="social-empty">
+      <Empty.Header>
+        <Empty.Title>{m.brand_social_empty_title()}</Empty.Title>
+        <Empty.Description>{m.brand_social_empty_body()}</Empty.Description>
+      </Empty.Header>
+    </Empty.Root>
   {:else}
     <div class={cn('grid gap-8', selected && '@3xl:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]')}>
       <ul

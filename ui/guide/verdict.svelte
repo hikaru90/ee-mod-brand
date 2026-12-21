@@ -18,7 +18,7 @@
 </script>
 
 {#if verdict === 'good'}
-  <span class="inline-flex items-center gap-1 text-sm text-success"><Check class="size-3.5 shrink-0" aria-hidden="true" />{#if short}<span class="sr-only">{m.brand_guide_good()}</span>{:else}{m.brand_guide_good()}{/if}</span>
+  <span class="inline-flex items-center gap-1 text-sm text-success"><Check class="size-3 shrink-0" aria-hidden="true" />{#if short}<span class="sr-only">{m.brand_guide_good()}</span>{:else}{m.brand_guide_good()}{/if}</span>
 {:else}
   <span class="text-sm text-warning">{tip ?? (FLAW[verdict] ?? (() => verdict))()}</span>
 {/if}

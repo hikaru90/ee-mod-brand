@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Item } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../guide/guide-state.svelte'
   import Plus from '@lucide/svelte/icons/plus'
   import X from '@lucide/svelte/icons/x'
@@ -65,7 +66,7 @@
   {:else if field.type === 'text'}
     <Textarea
       {id}
-      class={field.result ? 'min-h-20 bg-card md:text-base' : 'min-h-16 bg-card'}
+      class={field.result ? 'min-h-20 bg-card' : 'min-h-16 bg-card'}
       placeholder={shownPlaceholder(g, field, guide.shownKind, loc, guide.example)}
       value={textOf(g, field.id)}
       oninput={(e) => guide.set(field.id, e.currentTarget.value)}
@@ -96,18 +97,16 @@
     <div class="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="{id}-label">
       {#each field.options as o (o.id)}
         {@const on = textOf(g, field.id) === o.id || (field.id === 'kind' && guide.kind === o.id)}
-        <button
-          type="button"
-          role="radio"
-          aria-checked={on}
-          class="flex flex-col gap-1 rounded-lg px-3.5 py-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden {on
-            ? 'bg-primary text-primary-foreground'
-            : 'bg-muted hover:bg-secondary'}"
-          onclick={() => guide.set(field.id, o.id)}
-        >
-          <span class="text-sm font-medium">{o.label[loc]}</span>
-          <span class="text-sm {on ? '' : 'text-muted-foreground'}">{o.text[loc]}</span>
-        </button>
+        <Item.Root variant="muted" class="text-left {on ? 'bg-primary text-primary-foreground [button]:hover:bg-primary' : ''}">
+          {#snippet child({ props })}
+            <button {...props} type="button" role="radio" aria-checked={on} onclick={() => guide.set(field.id, o.id)}>
+              <Item.Content>
+                <Item.Title>{o.label[loc]}</Item.Title>
+                <Item.Description class={on ? 'text-primary-foreground' : ''}>{o.text[loc]}</Item.Description>
+              </Item.Content>
+            </button>
+          {/snippet}
+        </Item.Root>
       {/each}
     </div>
   {:else if field.type === 'chips'}
@@ -115,14 +114,12 @@
     <div class="flex flex-wrap gap-1.5" role="group" aria-labelledby="{id}-label">
       {#each field.options as o (o.id)}
         {@const picked = on.includes(o.id)}
-        <button
-          type="button"
+        <Button
+          variant={picked ? 'default' : 'secondary'}
           aria-pressed={picked}
           disabled={!picked && on.length >= (field.max ?? Infinity)}
-          class="rounded-full px-3 py-1.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden disabled:opacity-40 {picked
-            ? 'bg-primary text-primary-foreground'
-            : 'bg-muted hover:bg-secondary'} {marked.includes(o.id) ? 'ring-2 ring-[var(--tone-yellow)]' : ''}"
-          onclick={() => guide.toggle(field.id, o.id, on, field.max)}>{o.label[loc]}</button
+          class={marked.includes(o.id) ? 'ring-2 ring-[var(--tone-yellow)]' : ''}
+          onclick={() => guide.toggle(field.id, o.id, on, field.max)}>{o.label[loc]}</Button
         >
       {/each}
     </div>
@@ -160,23 +157,25 @@
         {#each options as o (o)}
           {@const review = currentReview(g, reviewKey.text(guide.step.id, o), reviewAbout.text(o))}
           <div class="flex max-w-full flex-wrap items-center gap-x-3 gap-y-1">
-          <button
-            type="button"
-            aria-pressed={textOf(g, field.id) === o}
-            class="max-w-full rounded-2xl px-3.5 py-1.5 text-left text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden {textOf(g, field.id) === o
-              ? 'bg-primary text-primary-foreground'
-              : 'bg-muted hover:bg-secondary'}"
-            onclick={() => {
-              guide.set(field.id, o)
-              void guide.check(guide.step)
-            }}>{o}</button
-          >
+          <Item.Root size="xs" variant="muted" class="w-auto max-w-full text-left {textOf(g, field.id) === o ? 'bg-primary text-primary-foreground [button]:hover:bg-primary' : ''}">
+            {#snippet child({ props })}
+              <button
+                {...props}
+                type="button"
+                aria-pressed={textOf(g, field.id) === o}
+                onclick={() => {
+                  guide.set(field.id, o)
+                  void guide.check(guide.step)
+                }}>{o}</button
+              >
+            {/snippet}
+          </Item.Root>
           {#if review}<Verdict verdict={review.verdict} short />{/if}
           </div>
         {/each}
       </div>
     {/if}
-    <Input {id} class="h-10 bg-card md:text-base" value={textOf(g, field.id)} oninput={(e) => guide.set(field.id, e.currentTarget.value)} />
+    <Input {id} class="h-10 bg-card" value={textOf(g, field.id)} oninput={(e) => guide.set(field.id, e.currentTarget.value)} />
   {:else if field.type === 'rows'}
     <div class="flex flex-col gap-3">
       {#each rows as row, i (i)}

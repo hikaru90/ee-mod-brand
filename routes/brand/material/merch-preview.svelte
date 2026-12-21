@@ -45,7 +45,7 @@
     <span class="size-12 shrink-0 rounded-full bg-primary" aria-hidden="true"></span>
   {/if}
   <div class={landscape ? 'flex min-w-0 flex-col gap-2' : 'flex flex-col items-center gap-3'}>
-    <h3 class="font-display text-3xl leading-tight break-words">{headline}</h3>
+    <p class="font-display leading-tight break-words" style="font-size: 1.875rem">{headline}</p>
     <div class="h-1.5 w-16 rounded-full bg-accent" aria-hidden="true"></div>
     {#if !logoUrl}<MaterialMark {setName} />{/if}
   </div>

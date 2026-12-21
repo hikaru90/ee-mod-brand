@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Empty, Heading, PillTabs, Text } from 'eigen-sdk/official/ui'
   import type { load } from './+page.server'
   import * as Alert from '../../../ui/system-kit/alert/index.js'
   import { Badge } from '../../../ui/system-kit/badge/index.js'
@@ -76,7 +77,7 @@
   const radiusToken = (r: string) => `radius-${r}`
 
   const section = 'flex flex-col gap-4 border-t border-border py-8'
-  const sectionTitle = 'text-xs font-medium tracking-wide text-muted-foreground uppercase'
+  const sectionTitle = 'tracking-wide text-muted-foreground uppercase'
 </script>
 
 <svelte:head>
@@ -91,51 +92,47 @@
 <div class="w-full">
   <header class="mt-8 flex min-w-0 flex-wrap items-end justify-between gap-4">
     <div class="flex min-w-0 flex-col gap-1">
-      <h2 class="text-base font-semibold tracking-tight">{m.brand_system_title()}</h2>
-      <p class="text-sm text-muted-foreground">
+      <Heading level={2}>{m.brand_system_title()}</Heading>
+      <Text as="p" tone="muted">
         {#if style}
           {m.brand_system_every_component_before()}<span class="text-foreground">{style.name}</span>{m.brand_system_every_component_after()}
         {:else}
           {m.brand_system_components_once_chosen()}
         {/if}
-      </p>
+      </Text>
     </div>
     {#if style}
-      <div
-        class="inline-flex rounded-md border border-border p-0.5"
+      <PillTabs
         role="group"
-        aria-label={m.brand_system_preview_theme()}
-      >
-        {#each ['light', 'dark'] as const as option (option)}
-          <Button
-            variant={mode === option ? 'default' : 'ghost'}
-            aria-pressed={mode === option}
-            data-testid="system-mode-{option}"
-            onclick={() => (mode = option)}
-          >
-            {option === 'light' ? m.brand_picker_mode_light() : m.brand_picker_mode_dark()}
-          </Button>
-        {/each}
-      </div>
+        label={m.brand_system_preview_theme()}
+        tabs={[
+          { id: 'light' as const, label: m.brand_picker_mode_light() },
+          { id: 'dark' as const, label: m.brand_picker_mode_dark() },
+        ]}
+        current={mode}
+        tabTestId={(id) => `system-mode-${id}`}
+        onselect={(id) => (mode = id)}
+      />
     {/if}
   </header>
 
   {#if !style}
-    <div
-      class="mt-10 flex flex-col items-center gap-4 rounded-lg border border-dashed border-border px-6 py-16 text-center"
-      data-testid="system-empty"
-    >
-      <div class="grid grid-cols-3 gap-1.5" aria-hidden="true">
-        {#each [0, 1, 2, 3, 4, 5] as i (i)}
-          <span class="size-6 rounded-sm bg-muted" class:bg-foreground={i === 4}></span>
-        {/each}
-      </div>
-      <h2 class="text-lg font-semibold">{m.brand_system_choose_first()}</h2>
-      <p class="max-w-sm text-sm text-muted-foreground">
-        {m.brand_system_empty_body()}
-      </p>
-      <Button href="/brand/style">{m.brand_system_choose_style()}</Button>
-    </div>
+    <Empty.Root class="mt-10 border border-dashed" data-testid="system-empty">
+      <Empty.Header>
+        <Empty.Media>
+          <div class="grid grid-cols-3 gap-1.5" aria-hidden="true">
+            {#each [0, 1, 2, 3, 4, 5] as i (i)}
+              <span class="size-6 rounded-sm bg-muted" class:bg-foreground={i === 4}></span>
+            {/each}
+          </div>
+        </Empty.Media>
+        <Empty.Title>{m.brand_system_choose_first()}</Empty.Title>
+        <Empty.Description>{m.brand_system_empty_body()}</Empty.Description>
+      </Empty.Header>
+      <Empty.Content>
+        <Button href="/brand/style">{m.brand_system_choose_style()}</Button>
+      </Empty.Content>
+    </Empty.Root>
   {:else}
     <div
       {...{ [SYSTEM_SCOPE_ATTR]: mode }}
@@ -147,13 +144,13 @@
     >
       <!-- Nav bar -->
       <section class="flex flex-col gap-4 py-8" data-component="nav">
-        <h2 class={sectionTitle}>{m.brand_system_section_nav()}</h2>
+        <Heading level={3} class={sectionTitle}>{m.brand_system_section_nav()}</Heading>
         <nav
           class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card px-3 py-2 text-card-foreground"
           aria-label={m.brand_system_sample_nav()}
         >
           <div class="flex items-center gap-1">
-            <span class="mr-3 font-display text-lg">{style.name}</span>
+            <span class="mr-3 font-display type-section">{style.name}</span>
             <Button variant="secondary" aria-current="page">{m.brand_system_sample_overview()}</Button>
             <Button variant="ghost">{m.brand_system_sample_projects()}</Button>
             <Button variant="ghost">{m.brand_system_sample_team()}</Button>
@@ -172,7 +169,7 @@
 
       <!-- Typography -->
       <section class={section} data-component="typography">
-        <h2 class={sectionTitle}>{m.brand_system_section_typography()}</h2>
+        <Heading level={3} class={sectionTitle}>{m.brand_system_section_typography()}</Heading>
         <div class="flex flex-col gap-3">
           {#each TYPE_SCALE as step (step.id)}
             <div class="grid grid-cols-[5.5rem_1fr] items-baseline gap-4">
@@ -191,7 +188,7 @@
 
       <!-- Buttons -->
       <section class={section} data-component="button">
-        <h2 class={sectionTitle}>{m.brand_system_section_buttons()}</h2>
+        <Heading level={3} class={sectionTitle}>{m.brand_system_section_buttons()}</Heading>
         <div class="flex flex-wrap items-center gap-2">
           {#each BUTTON_VARIANTS as variant (variant)}
             <Button {variant} data-variant={variant}>
@@ -210,7 +207,7 @@
 
       <!-- Forms -->
       <section class={section} data-component="forms">
-        <h2 class={sectionTitle}>{m.brand_system_section_forms()}</h2>
+        <Heading level={3} class={sectionTitle}>{m.brand_system_section_forms()}</Heading>
         <div class="grid gap-6 sm:grid-cols-2">
           <div class="flex flex-col gap-2">
             <Label for="sys-name">{m.brand_system_company_name()}</Label>
@@ -252,7 +249,7 @@
 
       <!-- Surfaces -->
       <section class={section} data-component="surfaces">
-        <h2 class={sectionTitle}>{m.brand_system_section_surfaces()}</h2>
+        <Heading level={3} class={sectionTitle}>{m.brand_system_section_surfaces()}</Heading>
         <div class="grid gap-6 sm:grid-cols-2">
           <Card.Root>
             <Card.Header>
@@ -287,7 +284,7 @@
 
       <!-- Tabs + dialog -->
       <section class={section} data-component="tabs-dialog">
-        <h2 class={sectionTitle}>{m.brand_system_section_tabs_dialog()}</h2>
+        <Heading level={3} class={sectionTitle}>{m.brand_system_section_tabs_dialog()}</Heading>
         <div class="grid gap-6 sm:grid-cols-2">
           <Tabs.Root value="overview">
             <Tabs.List>
@@ -328,7 +325,7 @@
 
       <!-- Table -->
       <section class={section} data-component="table">
-        <h2 class={sectionTitle}>{m.brand_system_section_table()}</h2>
+        <Heading level={3} class={sectionTitle}>{m.brand_system_section_table()}</Heading>
         <Table.Root>
           <Table.Header>
             <Table.Row>
@@ -355,7 +352,7 @@
 
       <!-- Colour roles -->
       <section class={section} data-component="colors">
-        <h2 class={sectionTitle}>{m.brand_system_section_colors()}</h2>
+        <Heading level={3} class={sectionTitle}>{m.brand_system_section_colors()}</Heading>
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {#each COLOR_ROLES as { role, on } (role)}
             <div class="flex flex-col gap-1.5" data-role={role}>
@@ -374,7 +371,7 @@
 
       <!-- Radius + shadow -->
       <section class={section} data-component="shape">
-        <h2 class={sectionTitle}>{m.brand_system_section_shape()}</h2>
+        <Heading level={3} class={sectionTitle}>{m.brand_system_section_shape()}</Heading>
         <div class="flex flex-wrap gap-6">
           {#each RADIUS_SAMPLES as r (r)}
             <div class="flex flex-col items-center gap-1.5" data-radius={r}>

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Heading, PillTabs } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../guide/guide-state.svelte'
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import ArrowRight from '@lucide/svelte/icons/arrow-right'
@@ -52,9 +53,9 @@
    */
   let { guide, people, me, onopen, onhome }: { guide: GuideState; people: GuidePerson[]; me: string; onopen: (id: string) => void; onhome: () => void } = $props()
 
-  let heading = $state<HTMLHeadingElement | null>(null)
+  // The step's question heading (a kit Heading, so it is found by its id rather than bound).
   export function focusHeading() {
-    heading?.focus({ preventScroll: true })
+    document.getElementById('guide-question')?.focus({ preventScroll: true })
   }
 
   const g = $derived(guide.guide)
@@ -141,11 +142,11 @@
       <span class="text-xs font-semibold tracking-[0.1em] text-muted-foreground uppercase">{pillar.title[loc]}</span>
       <div class="flex items-start gap-4 sm:items-center sm:gap-5">
         {#if step.number}
-          <span class="grid h-11 min-w-11 shrink-0 place-items-center rounded-full bg-foreground px-2 text-[0.9375rem] font-semibold text-background tabular-nums">{step.number}</span>
+          <span class="flex h-11 min-w-11 shrink-0 items-center justify-center rounded-full bg-foreground px-2 type-body font-semibold text-background tabular-nums">{step.number}</span>
         {/if}
-        <h2 id="guide-question" bind:this={heading} tabindex="-1" class="min-w-0 flex-1 scroll-mt-32 text-2xl leading-tight font-medium tracking-[-0.02em] text-balance outline-hidden sm:text-[1.75rem]">{step.question[loc]}</h2>
+        <Heading level={1} as="h2" id="guide-question" tabindex={-1} class="min-w-0 flex-1 scroll-mt-32 text-balance outline-hidden">{step.question[loc]}</Heading>
         {#if step.minutes}
-          <span class="hidden shrink-0 items-center gap-2 text-[1.0625rem] font-medium sm:flex" title={m.brand_guide_minutes_title()}>{m.brand_guide_minutes({ n: step.minutes })}<Clock class="size-6" aria-hidden="true" /></span>
+          <span class="hidden shrink-0 items-center gap-2 type-body font-medium sm:flex" title={m.brand_guide_minutes_title()}>{m.brand_guide_minutes({ n: step.minutes })}<Clock class="size-5" aria-hidden="true" /></span>
         {/if}
       </div>
     </div>
@@ -162,7 +163,7 @@
             onclick={() => onopen(s.id)}
           >
             {#if s.number}<span class="tabular-nums">{s.number}</span>{/if}{s.title[loc]}
-            {#if st === 'decided' || st === 'noted'}<Check class="size-3.5" aria-label={STATUS_TEXT[st]()} />{:else if st === 'again'}<span class="text-warning">({m.brand_guide_status_again()})</span>{/if}
+            {#if st === 'decided' || st === 'noted'}<Check class="size-3" aria-label={STATUS_TEXT[st]()} />{:else if st === 'again'}<span class="text-warning">({m.brand_guide_status_again()})</span>{/if}
           </button>
         {/each}
       </nav>
@@ -180,16 +181,16 @@
       <div class="grid gap-x-12 gap-y-8 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {#if step.why}
           <div class="flex flex-col gap-2">
-            <h3 class="text-sm font-semibold">{m.brand_guide_why_title()}</h3>
-            <p class="max-w-prose text-[1.0625rem] leading-relaxed text-foreground/85">{step.why[loc]}</p>
+            <Heading level={3}>{m.brand_guide_why_title()}</Heading>
+            <p class="max-w-prose type-body leading-relaxed text-foreground/85">{step.why[loc]}</p>
           </div>
         {/if}
         {#if step.think}
           <div class="flex flex-col gap-2">
-            <h3 class="text-sm font-semibold">{m.brand_guide_think_title()}</h3>
+            <Heading level={3}>{m.brand_guide_think_title()}</Heading>
             <ol class="flex flex-col gap-2.5">
               {#each step.think as q, i (i)}
-                <li class="flex gap-3 leading-snug"><span class="mt-px w-4 shrink-0 text-sm text-muted-foreground tabular-nums">{i + 1}</span><span>{q[loc]}</span></li>
+                <li class="flex items-baseline gap-3 leading-snug"><span class="w-4 shrink-0 type-body text-muted-foreground tabular-nums">{i + 1}</span><span>{q[loc]}</span></li>
               {/each}
             </ol>
           </div>
@@ -238,11 +239,13 @@
       {#if hasExample}
         <div class="flex flex-wrap items-center justify-end gap-2 {floatToggle ? 'lg:absolute lg:top-5 lg:right-6 lg:z-10' : '-mt-1'}">
           {#if guide.example}
-            <div class="flex flex-wrap items-center gap-1 rounded-full bg-muted p-0.5" role="radiogroup" aria-label={m.brand_guide_example_from()}>
-              {#each KINDS as k (k)}
-                <button type="button" role="radio" aria-checked={guide.shownKind === k} class="rounded-full px-2.5 py-1 text-xs transition-colors {guide.shownKind === k ? 'bg-card font-medium shadow-[0_1px_2px_rgb(0_0_0/0.08)]' : 'text-muted-foreground hover:text-foreground'}" onclick={() => (guide.exampleKind = k)}>{kindName(k)}</button>
-              {/each}
-            </div>
+            <PillTabs
+              role="group"
+              label={m.brand_guide_example_from()}
+              tabs={KINDS.map((k) => ({ id: k, label: kindName(k) }))}
+              current={guide.shownKind}
+              onselect={(k) => (guide.exampleKind = k)}
+            />
           {/if}
           <Button variant="outline" aria-pressed={guide.example} onclick={toggleExample} data-testid="guide-example" disabled={false}>
             {#if guide.example}<EyeOff />{m.brand_guide_example_hide()}{:else}<Eye />{m.brand_guide_example_show()}{/if}
@@ -299,7 +302,7 @@
       {#if step.id === 'valueList' && guide.canEdit}
         <div class="flex flex-wrap items-center gap-3 border-t border-border pt-5">
           <Button variant="outline" disabled={!canSuggest || guide.suggesting} onclick={() => void guide.suggest(step)}>
-            <span class="grid size-4 place-items-center rounded-full bg-[var(--tone-yellow)] text-[#111111]"><Sparkles class="!size-2.5" aria-hidden="true" /></span>
+            <span class="flex size-4 items-center justify-center rounded-full bg-[var(--tone-yellow)] text-[#111111]"><Sparkles class="!size-2.5" aria-hidden="true" /></span>
             {guide.suggesting ? m.brand_guide_suggesting() : m.brand_guide_suggest_values()}
           </Button>
           <p class="min-w-0 flex-1 text-sm text-muted-foreground" role="status">
@@ -316,7 +319,7 @@
       <div class="flex flex-col gap-3" data-testid="guide-suggest">
         <div class="flex flex-wrap items-center gap-3">
           <Button variant="outline" disabled={!canSuggest || guide.suggesting} onclick={() => void guide.suggest(step)}>
-            <span class="grid size-4 place-items-center rounded-full bg-[var(--tone-yellow)] text-[#111111]"><Sparkles class="!size-2.5" aria-hidden="true" /></span>
+            <span class="flex size-4 items-center justify-center rounded-full bg-[var(--tone-yellow)] text-[#111111]"><Sparkles class="!size-2.5" aria-hidden="true" /></span>
             {guide.suggesting && !guide.suggested?.sharpen ? m.brand_guide_suggesting() : suggestions.length > 0 && !guide.suggested?.sharpen ? m.brand_guide_suggest_again() : m.brand_guide_suggest()}
           </Button>
           <p class="min-w-0 flex-1 text-sm text-muted-foreground">{canSuggest ? m.brand_guide_suggest_hint() : m.brand_guide_suggest_first({ what: [...new Set(suggestNeeds.filter((id) => !has(g, id)).map((id) => STEPS.find((s) => s.fields.some((f) => f.id === id))?.title[loc] ?? id))].join(', ') })}</p>

@@ -40,10 +40,10 @@
         <span class="text-xs font-medium tracking-wide uppercase">{setName}</span>
       </span>
     {/if}
-    <h3 class="font-display text-5xl leading-none break-words">{headline}</h3>
+    <p class="font-display leading-none break-words" style="font-size: 3rem">{headline}</p>
   </div>
   <div class="flex flex-col gap-4 p-8">
-    <p class="text-base break-words text-foreground/75">{body}</p>
+    <p class="break-words text-foreground/75" style="font-size: 1rem; line-height: 1.5rem">{body}</p>
     <div class="flex items-center justify-between gap-4">
       <MaterialCta {cta} />
       <MaterialMark {setName} {logoUrl} />
