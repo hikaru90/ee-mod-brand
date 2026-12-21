@@ -6,6 +6,7 @@
   import { m } from '../../../ui/m'
   import { uiLocale } from 'eigen-sdk/official/ui'
   import { cn } from 'eigen-sdk/official/ui'
+  import { oneOf, rememberedValue } from 'eigen-sdk/official/ui'
   import {
     SOCIAL_NETWORK_LABELS,
     SOCIAL_STATUSES,
@@ -79,6 +80,12 @@
     replaceState(url, {})
   }
   let filter = $state<SocialPostStatus | 'all'>('all')
+  /** The status filter comes back when I return (owner 2026-12-21); a new post still shows them all. */
+  const rememberedFilter = rememberedValue('brand-social-filter', oneOf<SocialPostStatus | 'all'>(['all', ...SOCIAL_STATUSES]))
+  function setFilter(next: SocialPostStatus | 'all') {
+    filter = next
+    rememberedFilter.save(next)
+  }
   let uploadOpen = $state(false)
   let error = $state<ShownError | null>(null)
   let creating = $state(false)
@@ -172,7 +179,7 @@
     <Button
       variant={filter === 'all' ? 'secondary' : 'ghost'}
       aria-pressed={filter === 'all'}
-      onclick={() => (filter = 'all')}
+      onclick={() => setFilter('all')}
     >
       {m.brand_social_filter_all({ count: posts.length })}
     </Button>
@@ -180,7 +187,7 @@
       <Button
         variant={filter === s ? 'secondary' : 'ghost'}
         aria-pressed={filter === s}
-        onclick={() => (filter = s)}
+        onclick={() => setFilter(s)}
       >
         {m.brand_social_filter_status({ status: statusLabel(s), count: counts[s] })}
       </Button>
