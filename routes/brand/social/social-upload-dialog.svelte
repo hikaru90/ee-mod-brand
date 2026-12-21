@@ -2,6 +2,7 @@
   import type { SocialApi } from './social-api'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
   import { Button } from 'eigen-sdk/official/ui'
+  import { PillTabs } from 'eigen-sdk/official/ui'
   import { Dialog } from 'eigen-sdk/official/ui'
   import { Input } from 'eigen-sdk/official/ui'
   import { Label } from 'eigen-sdk/official/ui'
@@ -145,22 +146,13 @@
       <div class="flex flex-wrap items-end gap-4">
         <div class="flex flex-col gap-2">
           <span class="text-sm font-medium" id="upload-status-label">{m.brand_social_status()}</span>
-          <div
-            class="inline-flex w-fit rounded-md border border-border p-0.5"
+          <PillTabs
             role="group"
-            aria-labelledby="upload-status-label"
-          >
-            {#each SOCIAL_STATUSES as s (s)}
-              <Button
-                type="button"
-                variant={status === s ? 'default' : 'ghost'}
-                aria-pressed={status === s}
-                onclick={() => (status = s)}
-              >
-                {statusLabel(s)}
-              </Button>
-            {/each}
-          </div>
+            label={m.brand_social_status()}
+            tabs={SOCIAL_STATUSES.map((s) => ({ id: s, label: statusLabel(s) }))}
+            current={status}
+            onselect={(s) => (status = s)}
+          />
         </div>
         <div class="flex flex-col gap-1.5">
           <Label for="upload-planned">{m.brand_social_date()}</Label>

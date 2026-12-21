@@ -2,6 +2,7 @@
   import type { MaterialTextSuggestions } from '../../../material/texts'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
   import { Button } from 'eigen-sdk/official/ui'
+  import { PillTabs } from 'eigen-sdk/official/ui'
   import { Checkbox } from 'eigen-sdk/official/ui'
   import { Input } from 'eigen-sdk/official/ui'
   import { Label } from 'eigen-sdk/official/ui'
@@ -136,34 +137,25 @@
 </script>
 
 <div class="flex flex-col gap-6">
-  <ul class="flex flex-wrap gap-2" data-testid="material-types">
-    {#each MATERIAL_KINDS as k (k.id)}
-      <li>
-        <Button
-          variant={kind === k.id ? 'default' : 'outline'}
-          aria-pressed={kind === k.id}
-          onclick={() => chooseKind(k.id)}
-        >
-          {KIND_LABEL[k.id]()}
-        </Button>
-      </li>
-    {/each}
-  </ul>
+  <PillTabs
+    role="group"
+    label={m.brand_material_kinds()}
+    testId="material-types"
+    tabs={MATERIAL_KINDS.map((k) => ({ id: k.id, label: KIND_LABEL[k.id]() }))}
+    current={kind}
+    onselect={chooseKind}
+  />
 
   <section class="grid gap-8 @3xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
     <form class="flex flex-col gap-4" onsubmit={(e) => e.preventDefault()}>
       {#if formats.length > 1}
-        <div class="flex flex-wrap gap-2" role="group" aria-label={m.brand_material_size()}>
-          {#each formats as f (f.id)}
-            <Button
-              variant={format.id === f.id ? 'secondary' : 'ghost'}
-              aria-pressed={format.id === f.id}
-              onclick={() => (formatId = f.id)}
-            >
-              {formatLabel(f.id)}
-            </Button>
-          {/each}
-        </div>
+        <PillTabs
+          role="group"
+          label={m.brand_material_size()}
+          tabs={formats.map((f) => ({ id: f.id, label: formatLabel(f.id) }))}
+          current={format.id}
+          onselect={(id) => (formatId = id)}
+        />
       {/if}
       <p class="text-sm text-muted-foreground" data-testid="material-size">
         {formatLabel(format.id)} · {sizeLabel(format)}
@@ -229,21 +221,16 @@
         </div>
       {/if}
       <div class="flex flex-wrap items-center gap-4">
-        <div
-          class="inline-flex w-fit rounded-md border border-border p-0.5"
+        <PillTabs
           role="group"
-          aria-label={m.brand_material_preview_theme()}
-        >
-          {#each ['light', 'dark'] as const as md (md)}
-            <Button
-              variant={mode === md ? 'default' : 'ghost'}
-              aria-pressed={mode === md}
-              onclick={() => (mode = md)}
-            >
-              {md === 'light' ? m.brand_material_light() : m.brand_material_dark()}
-            </Button>
-          {/each}
-        </div>
+          label={m.brand_material_preview_theme()}
+          tabs={[
+            { id: 'light', label: m.brand_material_light() },
+            { id: 'dark', label: m.brand_material_dark() },
+          ]}
+          current={mode}
+          onselect={(md) => (mode = md)}
+        />
         {#if logoUrl}
           <div class="flex items-center gap-2">
             <Checkbox id="material-logo" bind:checked={showLogo} />

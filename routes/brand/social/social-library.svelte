@@ -3,6 +3,7 @@
   import { replaceState, resolve } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
   import { Button } from 'eigen-sdk/official/ui'
+  import { PillTabs } from 'eigen-sdk/official/ui'
   import type { ShownError } from 'eigen-sdk/official/ui'
   import { m } from '../../../ui/m'
   import { uiLocale } from 'eigen-sdk/official/ui'
@@ -176,24 +177,16 @@
     </p>
   {/if}
 
-  <div class="flex flex-wrap gap-1" role="group" aria-label={m.brand_social_status()}>
-    <Button
-      variant={filter === 'all' ? 'secondary' : 'ghost'}
-      aria-pressed={filter === 'all'}
-      onclick={() => setFilter('all')}
-    >
-      {m.brand_social_filter_all({ count: posts.length })}
-    </Button>
-    {#each SOCIAL_STATUSES as s (s)}
-      <Button
-        variant={filter === s ? 'secondary' : 'ghost'}
-        aria-pressed={filter === s}
-        onclick={() => setFilter(s)}
-      >
-        {m.brand_social_filter_status({ status: statusLabel(s), count: counts[s] })}
-      </Button>
-    {/each}
-  </div>
+  <PillTabs
+    role="group"
+    label={m.brand_social_status()}
+    tabs={[
+      { id: 'all', label: m.brand_social_filter_all({ count: posts.length }) },
+      ...SOCIAL_STATUSES.map((s) => ({ id: s, label: m.brand_social_filter_status({ status: statusLabel(s), count: counts[s] }) })),
+    ]}
+    current={filter}
+    onselect={setFilter}
+  />
 
   {#if posts.length === 0}
     <Empty.Root class="border border-dashed" data-testid="social-empty">

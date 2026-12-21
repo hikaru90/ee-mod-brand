@@ -4,6 +4,7 @@
   import { resolve } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
   import { Button } from 'eigen-sdk/official/ui'
+  import { PillTabs } from 'eigen-sdk/official/ui'
   import { Input } from 'eigen-sdk/official/ui'
   import { Label } from 'eigen-sdk/official/ui'
   import { Textarea } from 'eigen-sdk/official/ui'
@@ -420,17 +421,13 @@
   {#if isGraphic}
     <fieldset class="flex flex-col gap-3">
       <legend class="mb-2 text-sm font-medium">{m.brand_social_graphic()}</legend>
-      <div class="flex flex-wrap gap-2" role="group" aria-label={m.brand_social_format()}>
-        {#each SOCIAL_FORMATS as f (f.id)}
-          <Button
-            variant={format === f.id ? 'secondary' : 'ghost'}
-            aria-pressed={format === f.id}
-            onclick={() => ((format = f.id), (saved = false))}
-          >
-            {FORMAT_LABEL[f.id]()} · {f.ratio}
-          </Button>
-        {/each}
-      </div>
+      <PillTabs
+        role="group"
+        label={m.brand_social_format()}
+        tabs={SOCIAL_FORMATS.map((f) => ({ id: f.id, label: `${FORMAT_LABEL[f.id]()} · ${f.ratio}` }))}
+        current={format}
+        onselect={(id) => ((format = id), (saved = false))}
+      />
       <div class="flex flex-col gap-1.5">
         <Label for="social-headline">{m.brand_material_headline()}</Label>
         <Input id="social-headline" bind:value={graphic.headline} oninput={() => (saved = false)} />
@@ -448,21 +445,16 @@
         <Label for="social-cta">{m.brand_material_button()}</Label>
         <Input id="social-cta" bind:value={graphic.cta} oninput={() => (saved = false)} />
       </div>
-      <div
-        class="inline-flex w-fit rounded-md border border-border p-0.5"
+      <PillTabs
         role="group"
-        aria-label={m.brand_social_graphic_theme()}
-      >
-        {#each ['light', 'dark'] as const as md (md)}
-          <Button
-            variant={graphic.mode === md ? 'default' : 'ghost'}
-            aria-pressed={graphic.mode === md}
-            onclick={() => ((graphic.mode = md), (saved = false))}
-          >
-            {md === 'light' ? m.brand_material_light() : m.brand_material_dark()}
-          </Button>
-        {/each}
-      </div>
+        label={m.brand_social_graphic_theme()}
+        tabs={[
+          { id: 'light', label: m.brand_material_light() },
+          { id: 'dark', label: m.brand_material_dark() },
+        ]}
+        current={graphic.mode}
+        onselect={(md) => ((graphic.mode = md), (saved = false))}
+      />
     </fieldset>
   {/if}
 
@@ -484,21 +476,13 @@
   <div class="flex flex-wrap items-end gap-4">
     <div class="flex flex-col gap-2">
       <span class="text-sm font-medium" id="social-status-label">{m.brand_social_status()}</span>
-      <div
-        class="inline-flex w-fit rounded-md border border-border p-0.5"
+      <PillTabs
         role="group"
-        aria-labelledby="social-status-label"
-      >
-        {#each SOCIAL_STATUSES as s (s)}
-          <Button
-            variant={status === s ? 'default' : 'ghost'}
-            aria-pressed={status === s}
-            onclick={() => ((status = s), (saved = false))}
-          >
-            {statusLabel(s)}
-          </Button>
-        {/each}
-      </div>
+        label={m.brand_social_status()}
+        tabs={SOCIAL_STATUSES.map((s) => ({ id: s, label: statusLabel(s) }))}
+        current={status}
+        onselect={(s) => ((status = s), (saved = false))}
+      />
     </div>
     <div class="flex flex-col gap-1.5">
       <Label for="social-planned">{m.brand_social_date()}</Label>
