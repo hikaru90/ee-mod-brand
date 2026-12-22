@@ -2,12 +2,12 @@ import type { DecisionKindSpecFull } from 'eigen-sdk/official'
 
 /**
  * Brand's decision kinds (plan/phase-company-brain.md §5; plan/phase-brand-process.md §7): every
- * closed question of the brand process goes to Jev — is this answer good or what is wrong with it,
+ * closed question of the brand process goes to Clef — is this answer good or what is wrong with it,
  * do two parts fit, does an answer still hold after a change, keep / sharpen / replace what exists,
  * which values show in what the company wrote, where does its voice sit, did a reader get it. The
- * language model only writes suggestions, and Jev judges those too.
+ * language model only writes suggestions, and Clef judges those too.
  *
- * ENFORCED from the start: there is no current judge, and no answer changes the guideline. Jev's
+ * ENFORCED from the start: there is no current judge, and no answer changes the guideline. Clef's
  * answer is shown beside the text; the decider decides, also against it.
  *
  * Every question is asked in a batch about one state. The log keeps ids (step, pair, value), never

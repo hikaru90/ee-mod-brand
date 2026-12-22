@@ -15,12 +15,12 @@ import { FIT_PAIRS, stepById, type Step } from './steps'
 
 /**
  * The decision model's part of the brand process: which closed questions a step raises, laid out
- * from structure, and Jev's answers to the ones it has not answered about this very text yet.
+ * from structure, and Clef's answers to the ones it has not answered about this very text yet.
  * No rule here reads meaning, and nothing it says changes what the company wrote.
  */
 
 export type Pick = { choice: string; confidence: number; distribution: Record<string, number> }
-/** Asks Jev all questions of one kind about one state (live: pickMany, enforced, billed to `requestedBy`). */
+/** Asks Clef all questions of one kind about one state (live: pickMany, enforced, billed to `requestedBy`). */
 export type GuideDecide = <C extends string>(kind: DecisionKindSpecFull<GuideQuestion, C>, questions: readonly GuideQuestion[], requestedBy: string) => Promise<Pick[]>
 
 const english = (step: Step) => ({
@@ -33,7 +33,7 @@ const english = (step: Step) => ({
 
 const without = (record: Record<string, unknown>, ids: readonly string[]) => Object.fromEntries(Object.entries(record).filter(([k]) => !ids.includes(k)))
 
-/** What Jev reads when it judges texts for a step: the step, and what the company wrote in the steps before. */
+/** What Clef reads when it judges texts for a step: the step, and what the company wrote in the steps before. */
 export function judgeState(guide: Guide, step: Step): string {
   const own = step.fields.map((f) => f.id)
   return JSON.stringify({ the_step: english(step), the_company_wrote_before: without(writtenSoFar(guide, step.id), own) }, null, 1)
@@ -101,7 +101,7 @@ export function questionsOf(guide: Guide, step: Step): Ask[] {
   return asks
 }
 
-/** Asks Jev what it has not answered about this text yet; one call per kind and state. Empty when everything is current. */
+/** Asks Clef what it has not answered about this text yet; one call per kind and state. Empty when everything is current. */
 export async function reviewStep(decide: GuideDecide, guide: Guide, step: Step, requestedBy: string): Promise<Record<string, Review>> {
   const open = questionsOf(guide, step).filter((a) => currentReview(guide, a.key, a.about) === null)
   const unique = [...new Map(open.map((a) => [a.key, a])).values()]
@@ -116,7 +116,7 @@ export async function reviewStep(decide: GuideDecide, guide: Guide, step: Step, 
   return Object.fromEntries(answered.flat())
 }
 
-/** Jev's verdict on texts nobody has put into the guideline yet (the language model's suggestions). */
+/** Clef's verdict on texts nobody has put into the guideline yet (the language model's suggestions). */
 export async function judgeTexts(decide: GuideDecide, guide: Guide, step: Step, texts: readonly string[], requestedBy: string): Promise<{ text: string; verdict: string }[]> {
   const picks = await decide(brandGuideAnswer, texts.map((t) => answerQuestion(guide, step, t, { what: 'suggestion' })), requestedBy)
   return texts.map((text, i) => ({ text, verdict: picks[i]!.choice }))
@@ -124,7 +124,7 @@ export async function judgeTexts(decide: GuideDecide, guide: Guide, step: Step, 
 
 const SUGGESTED_VALUES = 6
 
-/** The values of the list that show most clearly in what the company wrote; Jev is asked about each one. */
+/** The values of the list that show most clearly in what the company wrote; Clef is asked about each one. */
 export async function suggestValues(decide: GuideDecide, guide: Guide, requestedBy: string): Promise<string[]> {
   const pool = stepById('valueList').fields.find((f) => f.id === 'valuePool')
   if (pool?.type !== 'circle') throw new Error('The core values page has no list of values.')
