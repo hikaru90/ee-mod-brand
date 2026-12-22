@@ -90,7 +90,7 @@
       </p>
       <div class="hero-actions">
         <button type="button" class="hero-primary">{m.brand_sample_primary_action()}</button>
-        <button type="button" class="hero-secondary">{m.brand_editor_font_secondary()}</button>
+        <button type="button" class="hero-secondary">{m.brand_sample_second_action()}</button>
       </div>
     </section>
 
@@ -217,6 +217,7 @@
   /* -- nav ---------------------------------------------------------------- */
   .nav {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3, 1rem);
@@ -229,6 +230,7 @@
   }
   .nav-links {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-3, 1rem);
   }
   .nav a {
@@ -270,6 +272,7 @@
   }
   .hero-actions {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2, 0.5rem);
   }
   .hero-primary,
@@ -293,13 +296,15 @@
   /* -- cards -------------------------------------------------------------- */
   .cards {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-3, 1rem);
     padding: var(--space-3, 1rem);
     background: var(--background, #fff);
     font-family: var(--font-sans, sans-serif);
   }
   .card {
-    flex: 1;
+    flex: 1 1 12rem;
+    min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-2, 0.5rem);
@@ -336,12 +341,14 @@
   /* -- form + pricing row ------------------------------------------------- */
   .lower {
     display: flex;
+    flex-wrap: wrap;
     align-items: stretch;
     gap: var(--space-3, 1rem);
     padding: var(--space-3, 1rem);
   }
   .form {
-    flex: 1;
+    flex: 1 1 16rem;
+    min-width: 0;
     padding: var(--space-3, 1rem);
     background: var(--card, #fff);
     color: var(--card-foreground, #111);
@@ -408,7 +415,8 @@
 
   /* -- pricing ------------------------------------------------------------ */
   .pricing {
-    flex: 1;
+    flex: 1 1 16rem;
+    min-width: 0;
     padding: var(--space-3, 1rem);
     font-family: var(--font-sans, sans-serif);
   }
@@ -477,6 +485,7 @@
   }
   .footer-cols {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-3, 1rem);
     font-size: var(--text-step-0, 1rem);
   }
