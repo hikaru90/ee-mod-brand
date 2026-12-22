@@ -39,9 +39,10 @@
   <section class="flex flex-col gap-2 rounded-xl border border-border p-4" data-testid="extract-from-url">
     <Heading level={3}>{m.brand_extract_from_website()}</Heading>
     <Label for="extract-url">{m.brand_extract_site_url()}</Label>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <Input
         id="extract-url"
+        class="min-w-48 flex-1"
         dictation={false}
         type="text"
         inputmode="url"
@@ -67,9 +68,10 @@
   <section class="flex flex-col gap-2 rounded-xl border border-border p-4" data-testid="extract-from-guide">
     <Heading level={3}>{m.brand_extract_from_guide()}</Heading>
     <Label for="extract-guide">{m.brand_extract_brand_guide()}</Label>
-    <div class="flex items-center gap-2">
+    <div class="flex flex-wrap items-center gap-2">
       <Input
         id="extract-guide"
+        class="min-w-48 flex-1"
         type="file"
         accept={GUIDE_ACCEPT}
         onchange={chooseFile}

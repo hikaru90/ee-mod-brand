@@ -37,8 +37,8 @@
 
   let { data }: { data: PageProps<typeof load>['data'] } = $props()
 
-  let set = $state<VisualSet>(structuredClone(data.set) as unknown as VisualSet)
-  let seedForm = $state<BrandSeeds | null>(set.seeds ? structuredClone(set.seeds) : null)
+  let set = $state<VisualSet>($state.snapshot(data.set) as unknown as VisualSet)
+  let seedForm = $state<BrandSeeds | null>(set.seeds ? $state.snapshot(set.seeds) : null)
   let dark = $state(false)
   let selectedSection = $state<SpecimenSectionId | null>(null)
   let busy = $state(false)
@@ -142,7 +142,7 @@
     try {
       const result = (await post(`/api/brand/visual-sets/${set.id}/update`, body)) as VisualSet
       set = result
-      if (set.seeds) seedForm = structuredClone(set.seeds)
+      if (set.seeds) seedForm = $state.snapshot(set.seeds)
       // A new typeface is loaded by the page's own load (server/preview-fonts.ts).
       if (fontsOf(set) !== fontsBefore) await invalidateAll()
     } catch (err) {
