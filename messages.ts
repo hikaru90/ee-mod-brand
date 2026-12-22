@@ -4,7 +4,7 @@ import { defineMessages } from 'eigen-sdk/official'
  * Brand's own strings (plan/phase-module-repos.md, i18n): every language the app speaks. Moved out of
  * the core catalog (messages/*.json) when brand went onto the SDK, where nothing else used them. The keys
  * keep their core names, so the pages read as before (`m.brand_title()`). 9 are copies of core strings
- * the core still uses itself: brand_social_captions, brand_social_posts, brand_tab_extract, brand_tab_guideline, brand_tab_material, brand_tab_social, nav_company_brand, ui_breadcrumb, ui_more.
+ * the core still uses itself: brand_social_captions, brand_social_posts, brand_tab_extract, brand_tab_guideline, brand_tab_material, brand_tab_social, nav_company_brand.
  */
 export const brandMessages = defineMessages('brand', {
   en: {
@@ -545,8 +545,6 @@ export const brandMessages = defineMessages('brand', {
     material_write_texts: "Write texts",
     material_writing_texts: "Writing…",
     nav_company_brand: "Brand",
-    ui_breadcrumb: "breadcrumb",
-    ui_more: "More",
   },
   de: {
     brand_editor_apply_seeds: "Seeds anwenden",
@@ -1086,7 +1084,5 @@ export const brandMessages = defineMessages('brand', {
     material_write_texts: "Texte schreiben",
     material_writing_texts: "Schreibt…",
     nav_company_brand: "Marke",
-    ui_breadcrumb: "Brotkrumen-Navigation",
-    ui_more: "Mehr",
   },
 })
