@@ -67,6 +67,7 @@
           <div class="flex min-w-0 flex-1 flex-col gap-1">
             <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1 sm:flex-nowrap">
               <input
+                data-canvas-field
                 class="w-full min-w-0 bg-transparent type-body font-medium outline-none placeholder:font-normal placeholder:text-muted-foreground sm:w-56 sm:shrink-0 {guide.example ? 'placeholder:italic' : ''}"
                 aria-label="{col('name').label[loc]} {i + 1}"
                 placeholder={hint('name', row, i)}
@@ -76,6 +77,7 @@
               />
               <span class="hidden text-muted-foreground sm:inline" aria-hidden="true">—</span>
               <textarea
+                data-canvas-field
                 rows="1"
                 class="field-sizing-content w-full min-w-0 flex-1 resize-none bg-transparent outline-none placeholder:text-muted-foreground {guide.example ? 'placeholder:italic' : ''}"
                 aria-label="{col('means').label[loc]} {i + 1}"
@@ -86,6 +88,7 @@
               ></textarea>
             </div>
             <textarea
+              data-canvas-field
               rows="1"
               class="field-sizing-content w-full resize-none bg-transparent text-sm text-muted-foreground outline-none placeholder:text-muted-foreground sm:pl-[15.25rem] {guide.example ? 'placeholder:italic' : ''}"
               aria-label="{col('costs').label[loc]} {i + 1}"

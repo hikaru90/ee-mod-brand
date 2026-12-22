@@ -10,7 +10,7 @@ import {
   MIN_SELECTION_PICKS,
 } from './match'
 import { DEFAULT_SIMILAR_LIMIT, similarItems } from './navigate'
-import { createBrandPickerChooseTool, type BrandPickerToolDeps } from './picker-tool'
+import { createBrandStyleTools } from './style-tools'
 import { said, saying } from '../said'
 
 /**
@@ -28,8 +28,6 @@ export type BrandSelectionToolDeps = {
   store?: BrandStore
   /** Overrides the static corpus (tests inject toy registries). */
   corpus?: CorpusRegistry
-  /** Overrides the bundled brand-picker index (tests inject the fixture). */
-  pickerIndex?: BrandPickerToolDeps['pickerIndex']
 }
 
 function requireHuman(ctx: ToolContext): void {
@@ -196,7 +194,7 @@ export function createBrandSelectionTools(deps: BrandSelectionToolDeps = {}): To
       name: 'brand.visual_set_activate',
       module: 'brand',
       summary:
-        'Activate a draft brand visual set — the approval-gated strategic go-live (V9). Guards: draft-only, cssVars must cover every required role. Activating retires the previously active set in the same operation; its tokens then apply globally to all user-facing surfaces. Requires an explicit approval decision (APPROVAL_REQUIRED_TOOLS).',
+        'Activate a draft brand visual set — the approval-gated strategic go-live (V9). Guards: draft-only, cssVars must cover every required role. Activating retires the previously active set in the same operation; its tokens then dress Material, Social and emails (never the app itself). Requires an explicit approval decision (APPROVAL_REQUIRED_TOOLS).',
       auditClass: 'mutate',
       activity: (_input: unknown, output?: BrandVisualSet) =>
         output ? `Made the visual style “${output.name}” live` : 'Made a visual style live',
@@ -298,6 +296,6 @@ export function createBrandSelectionTools(deps: BrandSelectionToolDeps = {}): To
         })
       },
     },
-    createBrandPickerChooseTool({ store, ...(deps.pickerIndex ? { pickerIndex: deps.pickerIndex } : {}) }),
+    ...createBrandStyleTools(store),
   ]
 }

@@ -18,6 +18,7 @@ import {
   type BrandGuide,
   type JudgeRoundInput,
 } from './store'
+import { defaultBrandStore, type BrandStore } from '../store'
 import { said, saying } from '../said'
 
 /**
@@ -46,6 +47,8 @@ export type ProposeGuideStep = (args: {
 
 export type BrandExtractToolDeps = {
   store?: BrandExtractionStore
+  /** Where the accepted look becomes a draft brand style. */
+  brand?: BrandStore
   capture?: (url: string) => Promise<CaptureResult>
   /** Overrides the whole propose step (tests inject a fake; default = gateway proposer). */
   propose?: ProposeStep
@@ -111,6 +114,7 @@ async function defaultProposeGuideStep(
 }
 
 export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDescriptor[] {
+  const brand = deps.brand ?? defaultBrandStore()
   const store = deps.store ?? defaultBrandExtractionStore()
   const capture = deps.capture ?? defaultCapture
   const propose = deps.propose ?? defaultProposeStep
@@ -257,17 +261,25 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
       name: 'brand.extract_accept',
       module: 'brand',
       summary:
-        'Stage the chosen candidate of a judged round as a brand corpus item (provenance: extraction) and mark the session accepted. Staging is not publishing.',
+        'Keep the chosen candidate of a judged round: it is staged as a brand corpus item (provenance: extraction), becomes a draft brand style (setId; adapt it with brand.visual_set_update), and the session is accepted. The current style stays in use.',
       auditClass: 'mutate',
       activity: (input: z.infer<typeof acceptInput>) =>
-        `Saved “${input.name}” to the brand library`,
+        `Got the brand style “${input.name}” as a draft`,
       inputSchema: acceptInput,
       permission: mutationPermission,
       handler: async (ctx, input) => {
         requireHuman(ctx)
         const { sessionId, name } = acceptInput.parse(input)
         const staged = await store.accept(sessionId, name)
-        return { stagedId: staged.id, corpusItem: staged.corpusItem }
+        const item = staged.corpusItem
+        const draft = await brand.createVisualSet({
+          name,
+          pickedItemIds: [item.id],
+          cssVars: item.cssVars,
+          ...(item.darkCssVars ? { darkCssVars: item.darkCssVars } : {}),
+          seeds: item.seeds,
+        })
+        return { stagedId: staged.id, corpusItem: item, setId: draft.id }
       },
     },
     {

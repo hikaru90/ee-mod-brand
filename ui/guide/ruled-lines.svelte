@@ -44,6 +44,7 @@
       {#if bullets}<span class="mt-[0.6rem] size-1 shrink-0 rounded-full bg-foreground/50" aria-hidden="true"></span>{/if}
       <!-- Empty, it is as tall as its placeholder needs (field sizing ignores the placeholder). -->
       <textarea
+        data-canvas-field
         rows={line === '' && hintFor(i).length > 40 ? 2 : 1}
         class="{line === '' ? '' : 'field-sizing-content'} min-w-0 flex-1 resize-none overflow-hidden bg-transparent outline-none placeholder:text-muted-foreground {guide.example ? 'placeholder:italic' : ''} {dense ? 'text-sm' : ''}"
         aria-label="{field.label[guide.locale]} {i + 1}"

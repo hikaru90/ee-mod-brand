@@ -1,11 +1,12 @@
 import { redirect } from '@sveltejs/kit'
 import type { PageServerLoad } from 'eigen-sdk/official/ui/types'
+import { previewFontCss } from '../../../server/preview-fonts'
 import { defaultBrandStore } from '../../../store'
 
 /**
  * /brand/material: brand material (flyer, banner, poster, merch) drawn from the ACTIVE visual set.
  * Any signed-in member may view it (read-only). No active set is a legit
- * state — the page shows its "choose a style first" empty state; any store
+ * state — the page shows its "get your style" empty state; any store
  * failure propagates loud.
  */
 export const load = (async ({ locals, parent }) => {
@@ -14,6 +15,7 @@ export const load = (async ({ locals, parent }) => {
   if (!locals.user) throw redirect(302, '/login')
   const active = await defaultBrandStore().findActiveVisualSet()
   return {
+    fontCss: await previewFontCss(active),
     style: active
       ? {
           id: active.id,

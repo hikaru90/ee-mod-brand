@@ -4,6 +4,7 @@
   import { page } from 'eigen-sdk/official/ui'
   import type { PageProps } from 'eigen-sdk/official/ui/types'
   import { m } from '../../../ui/m'
+  import PreviewFonts from '../../../ui/preview-fonts.svelte'
   import { docTitle } from 'eigen-sdk/official/ui'
   import SocialLibrary from './social-library.svelte'
 
@@ -14,6 +15,8 @@
 <svelte:head>
   <title>{docTitle(m.brand_tab_social(), m.nav_company_brand())}</title>
 </svelte:head>
+
+<PreviewFonts css={data.fontCss} />
 
 <div class="mt-8 flex w-full flex-col gap-6">
   <header class="flex flex-col gap-1">

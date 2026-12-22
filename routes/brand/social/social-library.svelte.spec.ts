@@ -78,7 +78,7 @@ describe('brand social: library', () => {
     setup({ assistantOn: false, style: null })
     expect(document.querySelector('[data-testid="social-assistant"]')).toBeNull()
     await expect.element(page.getByRole('button', { name: 'New graphic' })).toBeDisabled()
-    await expect.element(page.getByText('Graphics are drawn from your active style.')).toBeVisible()
+    await expect.element(page.getByText('Graphics are drawn in your brand style.')).toBeVisible()
   })
 
   it('lists posts with status and networks, filters by status, and draws graphics in the style', async () => {

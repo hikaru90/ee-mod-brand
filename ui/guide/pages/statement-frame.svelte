@@ -100,6 +100,7 @@
               <span class="flex min-w-[12rem] flex-1 basis-56 flex-col items-stretch">
                 <!-- Empty, the blank is as tall as its placeholder needs (field sizing ignores the placeholder). -->
                 <textarea
+                  data-canvas-field
                   rows={value === '' && hint.length > (blanksOf(frame.text[loc]).length > 1 ? 45 : 90) ? 2 : 1}
                   class="{value === '' ? '' : 'field-sizing-content'} w-full resize-none overflow-hidden border-b-2 border-foreground/60 bg-transparent pb-1 type-section leading-snug outline-none placeholder:text-muted-foreground focus:border-foreground {guide.example ? 'placeholder:italic' : ''}"
                   aria-label={f.label[loc]}
@@ -151,6 +152,7 @@
     </div>
     <DictationField field={statementEl} kind="textarea" disabled={!guide.canEdit} testid="guide-statement-voice">
     <textarea
+      data-canvas-field
       bind:this={statementEl}
       id="guide-statement"
       rows="2"

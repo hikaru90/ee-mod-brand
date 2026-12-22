@@ -1,6 +1,7 @@
 import { redirect } from '@sveltejs/kit'
 import type { PageServerLoad } from 'eigen-sdk/official/ui/types'
 import { defaultSocialPostStore } from '../../../social/store'
+import { previewFontCss } from '../../../server/preview-fonts'
 import { defaultBrandStore } from '../../../store'
 
 /**
@@ -21,6 +22,7 @@ export const load = (async ({ locals, url, parent }) => {
     defaultSocialPostStore().list(),
   ])
   return {
+    fontCss: await previewFontCss(active),
     style: active ? { id: active.id, name: active.name, cssVars: active.cssVars, darkCssVars: active.darkCssVars } : null,
     activeLocales: voices.map((v) => v.locale).sort(),
     posts,

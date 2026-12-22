@@ -44,7 +44,7 @@
     </div>
     <div class="controls">
       <button type="button" class="primary">{m.brand_sample_primary_action()}</button>
-      <input type="text" placeholder={m.brand_sample_text_input()} />
+      <input data-canvas-field type="text" placeholder={m.brand_sample_text_input()} />
     </div>
     <footer>{m.brand_extract_specimen_footer()}</footer>
   </section>

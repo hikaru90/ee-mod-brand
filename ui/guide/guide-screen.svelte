@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Heading, PillTabs } from 'eigen-sdk/official/ui'
+  import { Checkbox, Heading, PillTabs } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../guide/guide-state.svelte'
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import ArrowRight from '@lucide/svelte/icons/arrow-right'
@@ -343,8 +343,8 @@
     {#if step.good}
       <div class="flex flex-col gap-2 rounded-lg bg-card p-4 sm:p-5" data-testid="guide-test">
         {#if step.fact}
-          <label class="flex cursor-pointer items-start gap-3">
-            <input type="checkbox" class="mt-1 size-4 accent-(--primary)" checked={g.confirmed.includes(step.id)} disabled={!guide.canEdit} onchange={(e) => guide.confirm(step, e.currentTarget.checked)} />
+          <label class="flex cursor-pointer items-start gap-3" for="guide-fact-{step.id}">
+            <Checkbox id="guide-fact-{step.id}" class="mt-1" disabled={!guide.canEdit} bind:checked={() => g.confirmed.includes(step.id), (on) => guide.confirm(step, on)} />
             <span class="flex flex-col gap-0.5"><span>{step.good[loc]}</span><span class="text-sm text-muted-foreground">{m.brand_guide_fact_hint()}</span></span>
           </label>
         {:else}

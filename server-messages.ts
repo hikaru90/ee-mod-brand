@@ -20,10 +20,7 @@ export const brandServerMessages = defineMessages('brand', {
       'Only a person can change the visual identity with their own click, not {principal} ({kind}). Ask a person to do it.',
     brand_human_only_extract:
       'Only a person can extract a brand style with their own click, not {principal} ({kind}). Ask a person to do it.',
-    brand_picker_owner_only: 'Choosing the company style is the owner’s own click.',
-    brand_picker_unknown_node: 'There is no style “{id}”.',
-    brand_picker_not_final: '“{name}” is not a final style: open it and choose one of its variants.',
-    brand_style_unknown: 'There is no style “{id}”.',
+    brand_style_none: 'There is no brand style yet to adapt: get one first under Brand › Extract.',
     brand_visual_set_missing: 'Visual set not found',
     brand_browser_unavailable:
       "Capturing a website needs a browser on the server, and this install doesn't have one. Upload your brand guide instead.",
@@ -93,7 +90,7 @@ export const brandServerMessages = defineMessages('brand', {
     brand_material_ai_unreadable: 'The AI’s texts couldn’t be read ({tries} tries: {detail}). Try again.',
     brand_material_no_format: 'No material format {id}.',
     brand_material_no_token: 'The active style has no {token} token, which brand material is drawn with.',
-    brand_material_no_style: 'No style is active yet: choose one under Brand first.',
+    brand_material_no_style: 'There is no brand style yet: get one under Brand › Style first.',
     brand_material_no_browser: 'Exporting brand material needs a browser on the server, and this install doesn’t have one.',
     brand_material_font_failed: 'The style’s font {fonts} could not be loaded for the export. Try again in a moment.',
   },
@@ -112,10 +109,7 @@ export const brandServerMessages = defineMessages('brand', {
       'Die visuelle Identität ändert nur ein Mensch mit eigenem Klick, nicht {principal} ({kind}). Bitte eine Person darum.',
     brand_human_only_extract:
       'Einen Markenstil liest nur ein Mensch mit eigenem Klick aus, nicht {principal} ({kind}). Bitte eine Person darum.',
-    brand_picker_owner_only: 'Den Stil des Unternehmens wählt die Inhaberin oder der Inhaber selbst.',
-    brand_picker_unknown_node: 'Den Stil „{id}“ gibt es nicht.',
-    brand_picker_not_final: '„{name}“ ist kein fertiger Stil: Öffne ihn und wähle eine seiner Varianten.',
-    brand_style_unknown: 'Den Stil „{id}“ gibt es nicht.',
+    brand_style_none: 'Es gibt noch keinen Markenstil zum Anpassen: Hol dir zuerst einen unter Marke › Extrahieren.',
     brand_visual_set_missing: 'Dieses visuelle Set gibt es nicht.',
     brand_browser_unavailable:
       'Um eine Website zu erfassen, braucht der Server einen Browser, und diese Installation hat keinen. Lade stattdessen dein Markenhandbuch hoch.',
@@ -185,7 +179,7 @@ export const brandServerMessages = defineMessages('brand', {
     brand_material_ai_unreadable: 'Die Texte der KI ließen sich nicht lesen ({tries} Versuche: {detail}). Versuche es noch einmal.',
     brand_material_no_format: 'Das Materialformat {id} gibt es nicht.',
     brand_material_no_token: 'Der aktive Stil hat kein Token {token}, mit dem Markenmaterial gezeichnet wird.',
-    brand_material_no_style: 'Noch ist kein Stil aktiv: Wähle zuerst unter Marke einen aus.',
+    brand_material_no_style: 'Es gibt noch keinen Markenstil: Hol dir zuerst einen unter Marke › Stil.',
     brand_material_no_browser: 'Für den Export von Markenmaterial braucht der Server einen Browser, und diese Installation hat keinen.',
     brand_material_font_failed: 'Die Schrift {fonts} des Stils ließ sich für den Export nicht laden. Versuche es gleich noch einmal.',
   },

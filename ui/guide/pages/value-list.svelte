@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { Button, Input } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../../guide/guide-state.svelte'
   import Plus from '@lucide/svelte/icons/plus'
   import { m } from '../../m'
@@ -55,15 +56,14 @@
   </ul>
   {#if guide.canEdit && own.length < ownField.max}
     <form
-      class="flex max-w-sm items-center gap-2 border-b border-foreground/20 py-1.5 focus-within:border-foreground/60"
+      class="flex max-w-sm items-center gap-2"
       onsubmit={(e) => {
         e.preventDefault()
         add()
       }}
     >
-      <Plus class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-      <input class="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground" aria-label={ownField.label[loc]} placeholder={m.brand_guide_add_own_value()} bind:value={adding} />
-      {#if adding.trim()}<button type="submit" class="text-sm font-medium">{m.brand_guide_add()}</button>{/if}
+      <Input containerClass="flex-1" aria-label={ownField.label[loc]} placeholder={m.brand_guide_add_own_value()} bind:value={adding} />
+      <Button type="submit" variant="outline" disabled={!adding.trim()}><Plus />{m.brand_guide_add()}</Button>
     </form>
   {/if}
 </div>

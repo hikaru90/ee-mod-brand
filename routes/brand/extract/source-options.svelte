@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Heading, Text } from 'eigen-sdk/official/ui'
+  import { Button, Heading, Input, Label, Text } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
   import type { ShownError } from 'eigen-sdk/official/ui'
   import { m } from '../../../ui/m'
@@ -36,13 +36,13 @@
 </script>
 
 <div class="grid gap-4 @lg:grid-cols-2">
-  <section class="flex flex-col gap-2 rounded border p-4" data-testid="extract-from-url">
+  <section class="flex flex-col gap-2 rounded-xl border border-border p-4" data-testid="extract-from-url">
     <Heading level={3}>{m.brand_extract_from_website()}</Heading>
-    <label class="text-sm font-medium" for="extract-url">{m.brand_extract_site_url()}</label>
+    <Label for="extract-url">{m.brand_extract_site_url()}</Label>
     <div class="flex items-center gap-2">
-      <input
+      <Input
         id="extract-url"
-        class="w-full rounded border px-3 py-2 text-sm"
+        dictation={false}
         type="text"
         inputmode="url"
         autocapitalize="off"
@@ -64,13 +64,12 @@
     {/if}
   </section>
 
-  <section class="flex flex-col gap-2 rounded border p-4" data-testid="extract-from-guide">
+  <section class="flex flex-col gap-2 rounded-xl border border-border p-4" data-testid="extract-from-guide">
     <Heading level={3}>{m.brand_extract_from_guide()}</Heading>
-    <label class="text-sm font-medium" for="extract-guide">{m.brand_extract_brand_guide()}</label>
+    <Label for="extract-guide">{m.brand_extract_brand_guide()}</Label>
     <div class="flex items-center gap-2">
-      <input
+      <Input
         id="extract-guide"
-        class="w-full rounded border px-3 py-2 text-sm"
         type="file"
         accept={GUIDE_ACCEPT}
         onchange={chooseFile}

@@ -85,11 +85,9 @@ describe('createBrandTools', () => {
     }
   })
 
-  it('restricts guideline mutations to the admin role (G8); the picker choice is owner-only', () => {
+  it('restricts guideline mutations to the admin role (G8)', () => {
     for (const descriptor of tools) {
-      if (descriptor.name === 'brand.picker_choose') {
-        expect(descriptor.permission.roles).toEqual(['owner'])
-      } else if (descriptor.name.startsWith('brand.social_') || descriptor.name.startsWith('brand.material_')) {
+      if (descriptor.name.startsWith('brand.social_') || descriptor.name.startsWith('brand.material_')) {
         // Social posts and material are working content, not guidelines: every member (and the brain as them) makes them.
         expect(descriptor.permission.roles).toEqual(['admin', 'member', 'agent'])
       } else if (['brand.guide_get', 'brand.guide_picture_get'].includes(descriptor.name)) {

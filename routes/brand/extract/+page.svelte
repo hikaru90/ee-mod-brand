@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, Heading, Text } from 'eigen-sdk/official/ui'
+  import { Button, goto, Heading, Input, Label, Text, Textarea } from 'eigen-sdk/official/ui'
   import type { load } from './+page.server'
   import { resolve } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
@@ -7,7 +7,6 @@
   import type { PageProps } from 'eigen-sdk/official/ui/types'
   import { m } from '../../../ui/m'
   import { docTitle } from 'eigen-sdk/official/ui'
-  import { DictationField } from 'eigen-sdk/official/ui'
   import { BrandRequestError, brandRequestError, brandShownError } from '../brand-errors'
   import SourceOptions from './source-options.svelte'
   import SpecimenMini from './specimen-mini.svelte'
@@ -28,8 +27,6 @@
 
   let name = $state('')
   let note = $state('')
-  let noteEl = $state<HTMLTextAreaElement | null>(null)
-  let nameEl = $state<HTMLInputElement | null>(null)
   let sessionId = $state(data.initial?.session.id ?? '')
   let sessionUrl = $state(data.initial?.session.url ?? '')
   let sessionTitle = $state(data.initial?.session.title ?? '')
@@ -43,7 +40,6 @@
   let judged = $state<{ round: number; chosen: number; candidate: Candidate | null } | null>(
     data.initial?.judged ?? null,
   )
-  let acceptedItem = $state<unknown>(null)
   let busy = $state(false)
   let error = $state<ShownError | null>(null)
 
@@ -186,7 +182,8 @@
     error = null
     try {
       const result = await post('/api/brand/extract/accept', { sessionId, name: name.trim() })
-      acceptedItem = result.corpusItem
+      // The look is a draft now: the next step is adapting it and using it.
+      await goto(resolve(`/brand/editor/${String(result.setId)}` as '/brand'))
     } catch (err) {
       error = brandShownError(err)
     } finally {
@@ -209,7 +206,6 @@
 
   {#if error}
     <ErrorNotice
-      class="whitespace-pre-wrap rounded border border-red-400 dark:border-destructive/35 bg-red-50 dark:bg-destructive/10 p-3 text-xs"
       error={error.error}
       agent={error.agent}
       attempted={sessionId
@@ -218,17 +214,6 @@
     />
   {/if}
 
-  {#if acceptedItem}
-    <section class="flex flex-col gap-3">
-      <Heading level={3}>{m.brand_extract_staged_item()}</Heading>
-      <pre class="max-h-96 overflow-auto rounded border bg-neutral-100 dark:bg-muted p-3 text-xs">{JSON.stringify(
-          acceptedItem,
-          null,
-          2,
-        )}</pre>
-      <a class="text-sm underline" href={resolve('/brand/extract')}>{m.brand_extract_start_another()}</a>
-    </section>
-  {:else}
     {#if !sessionId}
       <SourceOptions
         {busy}
@@ -238,11 +223,9 @@
         onupload={(file) => void startFromGuide(file)}
       />
     {:else}
-      <p class="text-sm text-neutral-600 dark:text-muted-foreground">
-        {m.brand_extract_session()} <code>{sessionId}</code>{sessionTitle ? ` — ${sessionTitle}` : ''}{sessionUrl
-          ? ` (${sessionUrl})`
-          : ''}
-      </p>
+      {#if sessionTitle || sessionUrl}
+        <Text as="p" size="small" tone="muted">{[sessionTitle, sessionUrl].filter(Boolean).join(' · ')}</Text>
+      {/if}
 
       {#if candidates.length > 0 && !roundJudged}
         <section class="flex flex-col gap-3">
@@ -257,20 +240,14 @@
               </div>
             {/each}
           </div>
-          <div class="flex flex-col gap-2 rounded border p-3">
-            <label class="text-sm font-medium" for="reject-note">
-              {m.brand_extract_reject_note_label()}
-            </label>
-            <DictationField field={noteEl} kind="textarea" testid="reject-note-voice">
-              <textarea
-                bind:this={noteEl}
-                id="reject-note"
-                class="w-full rounded border p-2 pr-10 text-sm"
-                rows="2"
-                bind:value={note}
-                placeholder={m.brand_extract_reject_note_placeholder()}
-              ></textarea>
-            </DictationField>
+          <div class="flex flex-col gap-2 rounded-xl border border-border p-4">
+            <Label for="reject-note">{m.brand_extract_reject_note_label()}</Label>
+            <Textarea
+              id="reject-note"
+              rows={2}
+              bind:value={note}
+              placeholder={m.brand_extract_reject_note_placeholder()}
+            />
             <Button variant="outline" class="self-start" disabled={busy} onclick={() => void judge(null)}>
               {m.brand_extract_reject_round()}
             </Button>
@@ -288,7 +265,7 @@
       {/if}
 
       {#if judged}
-        <section class="flex flex-col gap-3 rounded border-2 border-neutral-900 dark:border-foreground/40 p-4">
+        <section class="flex flex-col gap-3 rounded-xl border-2 border-foreground/60 p-4">
           <Heading level={3}>
             {m.brand_extract_chosen_from({ round: String(judged.round), label: judged.candidate?.label ?? m.brand_extract_candidate() })}
           </Heading>
@@ -296,17 +273,13 @@
             <SpecimenMini title={sessionTitle || m.brand_extract_untitled_site()} candidate={judged.candidate} />
           {/if}
           <div class="flex flex-col gap-2">
-            <label class="text-sm font-medium" for="corpus-name">{m.brand_extract_corpus_name()}</label>
-            <DictationField field={nameEl} kind="input" testid="corpus-name-voice" class="max-w-sm">
-              <input
-                bind:this={nameEl}
-                id="corpus-name"
-                class="w-full rounded border py-2 pr-9 pl-3 text-sm"
-                type="text"
-                placeholder={m.brand_extract_corpus_name_placeholder()}
-                bind:value={name}
-              />
-            </DictationField>
+            <Label for="corpus-name">{m.brand_extract_corpus_name()}</Label>
+            <Input
+              id="corpus-name"
+              containerClass="max-w-sm"
+              placeholder={m.brand_extract_corpus_name_placeholder()}
+              bind:value={name}
+            />
             <Button class="self-start" disabled={!canAccept} onclick={() => void accept()}>
               {m.brand_extract_accept()}
             </Button>
@@ -318,7 +291,7 @@
         <section class="flex flex-col gap-2">
           <Heading level={3}>{m.brand_extract_live_capture()}</Heading>
           <img
-            class="w-full max-w-3xl rounded border"
+            class="w-full max-w-3xl rounded-xl border border-border"
             alt={m.brand_extract_captured_site()}
             src={`data:image/jpeg;base64,${screenshotB64}`}
           />
@@ -331,12 +304,12 @@
           <Heading level={3}>{m.brand_extract_guide_compare()}</Heading>
           {#if guide.mime === 'application/pdf'}
             <iframe
-              class="min-h-[70vh] w-full max-w-3xl rounded border"
+              class="min-h-[70vh] w-full max-w-3xl rounded-xl border border-border"
               title={guide.filename}
               src={guideHref}
             ></iframe>
           {:else}
-            <img class="w-full max-w-3xl rounded border" alt={guide.filename} src={guideHref} />
+            <img class="w-full max-w-3xl rounded-xl border border-border" alt={guide.filename} src={guideHref} />
           {/if}
           <a class="text-sm underline" href={guideHref} target="_blank" rel="noopener noreferrer"
             >{m.brand_extract_open_guide({ filename: guide.filename })}</a
@@ -351,5 +324,4 @@
         />
       {/if}
     {/if}
-  {/if}
 </div>

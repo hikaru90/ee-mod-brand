@@ -1,56 +1,31 @@
-import type { PickerCard } from '../../../ui/picker/types'
-import { error, redirect } from '@sveltejs/kit'
+import { redirect } from '@sveltejs/kit'
 import type { PageServerLoad } from 'eigen-sdk/official/ui/types'
-import { roleOf } from '../../../auth'
-import { pickerTree } from '../../../server/picker'
-import { defaultBrandStore } from '../../../store'
-import { tr } from '../../../server/say'
+import { isAdmin } from '../../../auth'
+import { previewFontCss } from '../../../server/preview-fonts'
+import { defaultBrandStore, type BrandVisualSet } from '../../../store'
 
 /**
- * The brand picker (plan/phase-brand-picker.md §3.3): drill down the
- * precompiled style index — genres → styles → variants — one level per URL
- * step (`?style=<node id>`). Every signed-in member may browse; only the owner
- * may choose (`canChoose`, enforced again by POST /api/brand/picker/choose).
- * Brand is a system module (always on): no activation step precedes the picker.
+ * /brand/style: the company's brand style, used in Material, Social and emails and never on the app itself
+ * (owner, 2026-12-22). Every member sees it; owner and admins adapt it, get a new one (Extract) and see the
+ * drafts. No style yet is a legit state: the page offers to get one.
  */
-export const load = (async (event) => {
-  const { locals, url, parent } = event
+export const load = (async ({ locals, parent }) => {
   // Layout loads finish inside the request before this load may redirect (round 6 X3b).
   await parent()
-  const user = locals.user
-  if (!user) redirect(302, '/login')
-
-  const tree = pickerTree()
-  const styleId = url.searchParams.get('style')
-  const current = styleId === null ? null : tree.get(styleId)
-  if (styleId !== null && current === null) error(404, await tr(event, 'brand_style_unknown', { id: styleId }))
-
-  const toCard = (n: (typeof tree.nodes)[number]): PickerCard => {
-    if (!n.preview) throw new Error(`picker node "${n.id}" has no preview`) // validated at load; narrows the type
-    return {
-      id: n.id,
-      level: n.level,
-      parentId: n.parentId,
-      name: n.name,
-      description: n.description,
-      preview: n.preview,
-    }
-  }
-
-  const activeSet = await defaultBrandStore().findActiveVisualSet()
-  const activeNode = activeSet?.pickerNodeId ? tree.get(activeSet.pickerNodeId) : null
-
+  if (!locals.user) redirect(302, '/login')
+  const store = defaultBrandStore()
+  const [active, canEdit] = await Promise.all([store.findActiveVisualSet(), isAdmin(locals.user.id)])
+  const drafts = canEdit ? (await store.listVisualSets()).filter((set) => set.status === 'draft') : []
   return {
-    canChoose: (await roleOf(user.id)) === 'owner',
-    current: current ? toCard(current) : null,
-    trail: current ? tree.trail(current.id).map(toCard) : [],
-    children: tree.children(current?.id ?? null).map(toCard),
-    active: activeSet
-      ? {
-          name: activeSet.name,
-          nodeId: activeNode ? activeNode.id : null,
-          path: activeNode ? tree.trail(activeNode.id).map((n) => n.name) : [],
-        }
-      : null,
+    style: active ? shown(active) : null,
+    fontCss: await previewFontCss(active),
+    canEdit,
+    drafts: drafts.map((d) => ({ id: d.id, name: d.name, updatedAt: d.updatedAt, colors: colorsOf(d) })),
   }
 }) satisfies PageServerLoad
+
+const shown = (set: BrandVisualSet) => ({ name: set.name, cssVars: set.cssVars, darkCssVars: set.darkCssVars })
+
+/** The three colours a draft is recognised by in the list. */
+const colorsOf = (set: BrandVisualSet) =>
+  ['--primary', '--accent', '--background'].flatMap((token) => (set.cssVars[token] ? [set.cssVars[token]] : []))

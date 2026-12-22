@@ -89,11 +89,11 @@ describe('exportMaterial', () => {
     expect(rendered).toHaveLength(0)
   })
 
-  it('no active style is not_found (choose one first); bad input fails the schema', async () => {
+  it('no active style is not_found (get one first); bad input fails the schema', async () => {
     const { deps } = setup({ style: null })
     await expect(exportMaterial(deps, { formatId: 'flyer-a5', headline: 'Hi' })).rejects.toMatchObject({
       code: 'not_found',
-      message: 'No style is active yet: choose one under Brand first.',
+      message: 'There is no brand style yet: get one under Brand › Style first.',
     })
     const ok = setup()
     await expect(exportMaterial(ok.deps, { formatId: 'nope', headline: 'Hi' })).rejects.toThrow()

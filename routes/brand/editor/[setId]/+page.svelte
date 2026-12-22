@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Badge, Button, Heading } from 'eigen-sdk/official/ui'
+  import { Badge, Button, goto, Heading, Input, invalidateAll, Label, NativeSelect, Text } from 'eigen-sdk/official/ui'
   import type { BrandSeeds } from '../../../../style-format/seeds'
   import type { load } from './+page.server'
   import { converter, formatHex, parse } from 'culori'
@@ -8,6 +8,7 @@
   import type { ShownError } from 'eigen-sdk/official/ui'
   import type { PageProps } from 'eigen-sdk/official/ui/types'
   import { m } from '../../../../ui/m'
+  import PreviewFonts from '../../../../ui/preview-fonts.svelte'
   import { docTitle } from 'eigen-sdk/official/ui'
   import Specimen from '../../../../specimen/Specimen.svelte'
   import {
@@ -56,6 +57,19 @@
     'ring',
     'card',
   ] as const
+
+  const COLOR_LABELS: Record<(typeof RESOLVED_COLOR_ROLES)[number], () => string> = {
+    background: m.brand_style_color_background,
+    foreground: m.brand_style_color_text,
+    primary: m.brand_style_color_primary,
+    'primary-foreground': m.brand_editor_color_on_primary,
+    secondary: m.brand_style_color_secondary,
+    muted: m.brand_editor_color_muted,
+    accent: m.brand_style_color_accent,
+    border: m.brand_editor_color_border,
+    ring: m.brand_editor_color_ring,
+    card: m.brand_editor_color_card,
+  }
 
   const RESOLVED_FONTS = [
     { token: '--font-sans', label: m.brand_editor_font_sans },
@@ -119,13 +133,32 @@
     return JSON.parse(text) as Record<string, unknown>
   }
 
+  const fontsOf = (s: VisualSet) => RESOLVED_FONTS.map((f) => s.cssVars[f.token] ?? '').join('|')
+
   async function send(body: Record<string, unknown>): Promise<void> {
     busy = true
     error = null
+    const fontsBefore = fontsOf(set)
     try {
       const result = (await post(`/api/brand/visual-sets/${set.id}/update`, body)) as VisualSet
       set = result
       if (set.seeds) seedForm = structuredClone(set.seeds)
+      // A new typeface is loaded by the page's own load (server/preview-fonts.ts).
+      if (fontsOf(set) !== fontsBefore) await invalidateAll()
+    } catch (err) {
+      error = brandShownError(err)
+    } finally {
+      busy = false
+    }
+  }
+
+  /** The draft becomes the company's style (Material, Social, emails); back to Brand › Style. */
+  async function use(): Promise<void> {
+    busy = true
+    error = null
+    try {
+      await post(`/api/brand/visual-sets/${set.id}/use`, {})
+      await goto(resolve('/brand/style' as '/brand'))
     } catch (err) {
       error = brandShownError(err)
     } finally {
@@ -161,44 +194,75 @@
   <title>{docTitle(m.brand_editor_doc_title({ name: set.name }), m.brand_style_doc_title())}</title>
 </svelte:head>
 
+<PreviewFonts css={data.fontCss} />
+
+{#snippet valueRow(token: string, label: string, color: boolean)}
+  {@const value = set.cssVars[token] ?? ''}
+  <div
+    id={`ctl${token}`}
+    class="flex items-center gap-2 rounded-md p-1"
+    class:highlighted={isHighlighted(token)}
+  >
+    <Label for={`val${token}`} class="w-28 shrink-0" title={token}>{label}</Label>
+    {#if color && colorComponents(value)}
+      <input
+        type="color"
+        class="h-8 w-9 shrink-0 cursor-pointer"
+        aria-label={m.brand_editor_pick_color({ name: label })}
+        value={hexOf(value)}
+        onchange={(e) => applyResolved(token, oklchStringOf(e.currentTarget.value))}
+      />
+    {/if}
+    <Input
+      id={`val${token}`}
+      dictation={false}
+      class="flex-1"
+      {value}
+      onchange={(e) => applyResolved(token, e.currentTarget.value.trim())}
+    />
+    {#if isPinned(token)}
+      <Button variant="ghost" size="xs" disabled={busy} title={m.brand_editor_pinned()} onclick={() => clearPin(token)}>
+        {m.brand_editor_clear()}
+      </Button>
+    {/if}
+  </div>
+{/snippet}
+
 <!-- Fills the shell's content pane (flex-1), never the viewport: min-h-dvh
      inside the pane overflowed it by the top bar's height (Contribute df2f73e7). -->
-<div class="flex flex-1 flex-col bg-neutral-50 dark:bg-background text-neutral-900 dark:text-foreground">
-  <header class="flex flex-wrap items-center gap-3 border-b bg-card px-4 py-2">
-    <a class="text-sm underline" href={resolve('/brand/style' as '/brand')}>{m.brand_editor_back()}</a>
-    <label class="flex items-center gap-2 text-sm">
-      <span class="text-neutral-500 dark:text-muted-foreground">{m.brand_editor_draft()}</span>
-      <input
-        type="text"
-        class="rounded border px-2 py-1 text-sm"
-        value={set.name}
-        onchange={(e) => {
-          const name = e.currentTarget.value.trim()
-          if (name.length > 0 && name !== set.name) void send({ name })
-        }}
-      />
-    </label>
-    <Badge variant="secondary" class="uppercase">{set.status}</Badge>
-    <Button
-      variant="outline"
-      class="ml-auto"
-      aria-pressed={dark}
-      onclick={() => (dark = !dark)}
-    >
-      {dark ? m.brand_editor_dark_preview() : m.brand_editor_light_preview()}
-    </Button>
+<div class="@container flex flex-1 flex-col">
+  <header class="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
+    <Button variant="ghost" href={resolve('/brand/style' as '/brand')}>{m.brand_editor_back()}</Button>
+    <Label for="style-name" class="sr-only">{m.brand_editor_name()}</Label>
+    <Input
+      id="style-name"
+      dictation={false}
+      class="w-56"
+      value={set.name}
+      onchange={(e) => {
+        const name = e.currentTarget.value.trim()
+        if (name.length > 0 && name !== set.name) void send({ name })
+      }}
+    />
+    <Badge variant="secondary">{m.brand_editor_draft()}</Badge>
+    <div class="flex flex-wrap items-center gap-2 @3xl:ml-auto">
+      <Button variant="outline" aria-pressed={dark} onclick={() => (dark = !dark)}>
+        {dark ? m.brand_editor_dark_preview() : m.brand_editor_light_preview()}
+      </Button>
+      <Button disabled={busy} onclick={() => void use()} data-testid="style-use">{m.brand_editor_use()}</Button>
+    </div>
+    <Text as="p" size="small" tone="muted" class="basis-full">{m.brand_editor_use_hint()}</Text>
   </header>
 
   {#if error}
     <ErrorNotice
-      class="whitespace-pre-wrap rounded border border-red-400 dark:border-destructive/35 bg-red-50 dark:bg-destructive/10 p-3 text-xs"
       error={error.error}
       agent={error.agent}
       attempted={`Editing the visual set ${set.id} in the brand editor`}
     />
   {/if}
 
-  <div class="flex min-h-0 flex-1">
+  <div class="flex min-h-0 flex-1 flex-col @4xl:flex-row">
     <div class="min-w-0 flex-1 p-4">
       <Specimen
         cssVars={set.cssVars}
@@ -209,9 +273,9 @@
       />
     </div>
 
-    <aside class="flex w-96 shrink-0 flex-col gap-6 overflow-y-auto border-l bg-card p-4">
+    <aside class="flex w-full shrink-0 flex-col gap-6 border-t border-border p-4 @4xl:w-96 @4xl:overflow-y-auto @4xl:border-t-0 @4xl:border-l">
       {#if selectedSection}
-        <div class="flex flex-col gap-2 rounded border border-amber-400 dark:border-warning/35 bg-amber-50 dark:bg-warning/10 p-3">
+        <div class="flex flex-col gap-2 rounded-xl border border-warning/35 bg-warning/10 p-4">
           <Heading level={3}>{m.brand_editor_driven_by({ section: selectedSection })}</Heading>
           <ul class="flex flex-wrap gap-1">
             {#each SECTION_DRIVERS[selectedSection] as token (token)}
@@ -232,13 +296,13 @@
       <section class="flex flex-col gap-3">
         <Heading level={3}>{m.brand_editor_seeds()}</Heading>
         {#if seedForm}
-          <p class="text-xs text-neutral-500 dark:text-muted-foreground">
+          <p class="text-xs text-muted-foreground">
             {m.brand_editor_seeds_hint()}
           </p>
 
           <div class="flex flex-col gap-2">
             <span class="text-sm font-medium">{m.brand_editor_seed_color()}</span>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <input
                 type="color"
                 class="h-8 w-10 cursor-pointer"
@@ -251,33 +315,30 @@
                   }
                 }}
               />
-              <label class="flex items-center gap-1 text-xs"
-                >{m.brand_editor_lightness_short()}
-                <input
+              <label class="flex items-center gap-1.5 text-xs">{m.brand_editor_lightness_short()}
+                <Input
                   type="number"
-                  class="w-20 rounded border px-1 py-0.5"
+                  class="w-20"
                   min="0"
                   max="1"
                   step="0.01"
                   bind:value={seedForm.seedColor.l}
                 />
               </label>
-              <label class="flex items-center gap-1 text-xs"
-                >{m.brand_editor_chroma_short()}
-                <input
+              <label class="flex items-center gap-1.5 text-xs">{m.brand_editor_chroma_short()}
+                <Input
                   type="number"
-                  class="w-20 rounded border px-1 py-0.5"
+                  class="w-20"
                   min="0"
                   max="0.4"
                   step="0.005"
                   bind:value={seedForm.seedColor.c}
                 />
               </label>
-              <label class="flex items-center gap-1 text-xs"
-                >{m.brand_editor_hue_short()}
-                <input
+              <label class="flex items-center gap-1.5 text-xs">{m.brand_editor_hue_short()}
+                <Input
                   type="number"
-                  class="w-20 rounded border px-1 py-0.5"
+                  class="w-20"
                   min="0"
                   max="360"
                   step="1"
@@ -286,11 +347,10 @@
               </label>
             </div>
 
-            <label class="flex items-center justify-between gap-2 text-sm"
-              >{m.brand_editor_neutral_tint_hue()}
-              <input
+            <label class="flex items-center justify-between gap-2 text-sm">{m.brand_editor_neutral_tint_hue()}
+              <Input
                 type="number"
-                class="w-24 rounded border px-1 py-0.5"
+                class="w-24"
                 min="0"
                 max="360"
                 step="1"
@@ -298,32 +358,29 @@
               />
             </label>
 
-            <label class="flex items-center justify-between gap-2 text-sm"
-              >{m.brand_editor_radius_base()}
-              <input
-                type="text"
-                class="w-24 rounded border px-1 py-0.5"
+            <label class="flex items-center justify-between gap-2 text-sm">{m.brand_editor_radius_base()}
+              <Input
+                dictation={false}
+                class="w-24"
                 bind:value={seedForm.radiusBase}
               />
             </label>
 
             <span class="text-sm font-medium">{m.brand_editor_base_size()}</span>
-            <div class="flex items-center gap-2 text-xs">
-              <label class="flex items-center gap-1"
-                >{m.brand_editor_min()}
-                <input
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex items-center gap-1.5 text-xs">{m.brand_editor_min()}
+                <Input
                   type="number"
-                  class="w-20 rounded border px-1 py-0.5"
+                  class="w-20"
                   min="1"
                   step="1"
                   bind:value={seedForm.fluidScale.baseSize.min}
                 />
               </label>
-              <label class="flex items-center gap-1"
-                >{m.brand_editor_max()}
-                <input
+              <label class="flex items-center gap-1.5 text-xs">{m.brand_editor_max()}
+                <Input
                   type="number"
-                  class="w-20 rounded border px-1 py-0.5"
+                  class="w-20"
                   min="1"
                   step="1"
                   bind:value={seedForm.fluidScale.baseSize.max}
@@ -332,22 +389,20 @@
             </div>
 
             <span class="text-sm font-medium">{m.brand_editor_scale_ratio()}</span>
-            <div class="flex items-center gap-2 text-xs">
-              <label class="flex items-center gap-1"
-                >{m.brand_editor_min()}
-                <input
+            <div class="flex flex-wrap items-center gap-2 text-xs">
+              <label class="flex items-center gap-1.5 text-xs">{m.brand_editor_min()}
+                <Input
                   type="number"
-                  class="w-24 rounded border px-1 py-0.5"
+                  class="w-24"
                   min="1.01"
                   step="0.001"
                   bind:value={seedForm.fluidScale.scaleRatio.min}
                 />
               </label>
-              <label class="flex items-center gap-1"
-                >{m.brand_editor_max()}
-                <input
+              <label class="flex items-center gap-1.5 text-xs">{m.brand_editor_max()}
+                <Input
                   type="number"
-                  class="w-24 rounded border px-1 py-0.5"
+                  class="w-24"
                   min="1.01"
                   step="0.001"
                   bind:value={seedForm.fluidScale.scaleRatio.max}
@@ -356,35 +411,31 @@
             </div>
 
             <span class="text-sm font-medium">{m.brand_editor_fonts()}</span>
-            <label class="flex items-center justify-between gap-2 text-xs"
-              >{m.brand_editor_font_primary()}
-              <input
-                type="text"
-                class="w-48 rounded border px-1 py-0.5"
+            <label class="flex items-center justify-between gap-2 text-sm">{m.brand_editor_font_primary()}
+              <Input
+                dictation={false}
+                class="w-48"
                 bind:value={seedForm.fonts.fontPrimary}
               />
             </label>
-            <label class="flex items-center justify-between gap-2 text-xs"
-              >{m.brand_editor_font_secondary()}
-              <input
-                type="text"
-                class="w-48 rounded border px-1 py-0.5"
+            <label class="flex items-center justify-between gap-2 text-sm">{m.brand_editor_font_secondary()}
+              <Input
+                dictation={false}
+                class="w-48"
                 bind:value={seedForm.fonts.fontSecondary}
               />
             </label>
-            <label class="flex items-center justify-between gap-2 text-xs"
-              >{m.brand_editor_font_mono()}
-              <input
-                type="text"
-                class="w-48 rounded border px-1 py-0.5"
+            <label class="flex items-center justify-between gap-2 text-sm">{m.brand_editor_font_mono()}
+              <Input
+                dictation={false}
+                class="w-48"
                 bind:value={seedForm.fonts.fontMono}
               />
             </label>
 
-            <label class="flex items-center justify-between gap-2 text-sm"
-              >{m.brand_editor_chroma_curve()}
-              <select
-                class="w-32 rounded border px-1 py-0.5"
+            <label class="flex items-center justify-between gap-2 text-sm">{m.brand_editor_chroma_curve()}
+              <NativeSelect
+                containerClass="w-40"
                 value={seedForm.chromaCurve}
                 onchange={(e) =>
                   (seedForm!.chromaCurve = e.currentTarget.value as BrandSeeds['chromaCurve'])}
@@ -392,13 +443,12 @@
                 <option value="tailwind">{m.brand_editor_curve_tailwind()}</option>
                 <option value="flat">{m.brand_editor_option_flat()}</option>
                 <option value="muted">{m.brand_editor_curve_muted()}</option>
-              </select>
+              </NativeSelect>
             </label>
 
-            <label class="flex items-center justify-between gap-2 text-sm"
-              >{m.brand_editor_shape_character()}
-              <select
-                class="w-32 rounded border px-1 py-0.5"
+            <label class="flex items-center justify-between gap-2 text-sm">{m.brand_editor_shape_character()}
+              <NativeSelect
+                containerClass="w-40"
                 value={seedForm.shapeCharacter}
                 onchange={(e) =>
                   (seedForm!.shapeCharacter = e.currentTarget
@@ -408,13 +458,12 @@
                 <option value="soft">{m.brand_editor_shape_soft()}</option>
                 <option value="pill">{m.brand_editor_shape_pill()}</option>
                 <option value="squircle">{m.brand_editor_shape_squircle()}</option>
-              </select>
+              </NativeSelect>
             </label>
 
-            <label class="flex items-center justify-between gap-2 text-sm"
-              >{m.brand_editor_elevation()}
-              <select
-                class="w-32 rounded border px-1 py-0.5"
+            <label class="flex items-center justify-between gap-2 text-sm">{m.brand_editor_elevation()}
+              <NativeSelect
+                containerClass="w-40"
                 value={seedForm.elevation}
                 onchange={(e) =>
                   (seedForm!.elevation = e.currentTarget.value as BrandSeeds['elevation'])}
@@ -422,13 +471,12 @@
                 <option value="flat">{m.brand_editor_option_flat()}</option>
                 <option value="subtle">{m.brand_editor_elevation_subtle()}</option>
                 <option value="layered">{m.brand_editor_elevation_layered()}</option>
-              </select>
+              </NativeSelect>
             </label>
 
-            <label class="flex items-center justify-between gap-2 text-sm"
-              >{m.brand_editor_motion_personality()}
-              <select
-                class="w-32 rounded border px-1 py-0.5"
+            <label class="flex items-center justify-between gap-2 text-sm">{m.brand_editor_motion_personality()}
+              <NativeSelect
+                containerClass="w-40"
                 value={seedForm.motionPersonality}
                 onchange={(e) =>
                   (seedForm!.motionPersonality = e.currentTarget
@@ -436,11 +484,10 @@
               >
                 <option value="productive">{m.brand_editor_motion_productive()}</option>
                 <option value="expressive">{m.brand_editor_motion_expressive()}</option>
-              </select>
+              </NativeSelect>
             </label>
 
-            <label class="flex items-center justify-between gap-2 text-sm"
-              >{m.brand_editor_grain()}
+            <label class="flex items-center justify-between gap-2 text-sm">{m.brand_editor_grain()}
               <span class="flex items-center gap-2">
                 <input type="range" min="0" max="1" step="0.01" bind:value={seedForm.grain} />
                 <span class="w-10 text-right font-mono text-xs">{seedForm.grain}</span>
@@ -452,7 +499,7 @@
             </Button>
           </div>
         {:else}
-          <p class="text-sm text-neutral-500 dark:text-muted-foreground">
+          <p class="text-sm text-muted-foreground">
             {m.brand_editor_no_seeds()}
           </p>
         {/if}
@@ -460,101 +507,15 @@
 
       <section class="flex flex-col gap-2">
         <Heading level={3}>{m.brand_editor_resolved_values()}</Heading>
-        <p class="text-xs text-neutral-500 dark:text-muted-foreground">
+        <p class="text-xs text-muted-foreground">
           {m.brand_editor_resolved_hint()}
         </p>
         {#each RESOLVED_COLOR_ROLES as role (role)}
-          {@const token = `--${role}`}
-          {@const value = set.cssVars[token] ?? ''}
-          <div
-            id={`ctl${token}`}
-            class="flex items-center gap-2 rounded p-1"
-            class:highlighted={isHighlighted(token)}
-          >
-            <span
-              class="h-5 w-5 shrink-0 rounded-full border border-neutral-300 dark:border-border"
-              style:background={value}
-            ></span>
-            <code class="w-40 shrink-0 text-xs">{token}</code>
-            {#if colorComponents(value)}
-              <input
-                type="color"
-                class="h-7 w-9 shrink-0 cursor-pointer"
-                value={hexOf(value)}
-                onchange={(e) => applyResolved(token, oklchStringOf(e.currentTarget.value))}
-              />
-            {/if}
-            <input
-              type="text"
-              class="w-full rounded border px-2 py-1 text-xs"
-              {value}
-              onchange={(e) => applyResolved(token, e.currentTarget.value.trim())}
-            />
-            {#if isPinned(token)}
-              <span class="shrink-0 text-amber-600 dark:text-warning" title={m.brand_editor_pinned()}>●</span>
-              <button
-                type="button"
-                class="shrink-0 text-xs underline disabled:opacity-50"
-                disabled={busy}
-                onclick={() => clearPin(token)}
-              >
-                {m.brand_editor_clear()}
-              </button>
-            {/if}
-          </div>
+          {@render valueRow(`--${role}`, COLOR_LABELS[role](), true)}
         {/each}
-
-        <div
-          id="ctl--radius"
-          class="mt-2 flex items-center gap-2 rounded p-1"
-          class:highlighted={isHighlighted('--radius')}
-        >
-          <code class="w-40 shrink-0 text-xs">--radius</code>
-          <input
-            type="text"
-            class="w-full rounded border px-2 py-1 text-xs"
-            value={set.cssVars['--radius'] ?? ''}
-            onchange={(e) => applyResolved('--radius', e.currentTarget.value.trim())}
-          />
-          {#if isPinned('--radius')}
-            <span class="shrink-0 text-amber-600 dark:text-warning" title={m.brand_editor_pinned()}>●</span>
-            <button
-              type="button"
-              class="shrink-0 text-xs underline disabled:opacity-50"
-              disabled={busy}
-              onclick={() => clearPin('--radius')}
-            >
-              {m.brand_editor_clear()}
-            </button>
-          {/if}
-        </div>
-
+        {@render valueRow('--radius', m.brand_editor_radius_base(), false)}
         {#each RESOLVED_FONTS as font (font.token)}
-          <div
-            id={`ctl${font.token}`}
-            class="flex items-center gap-2 rounded p-1"
-            class:highlighted={isHighlighted(font.token)}
-          >
-            <code class="w-40 shrink-0 text-xs">{font.token}</code>
-            <span class="w-16 shrink-0 text-xs text-neutral-500 dark:text-muted-foreground">{font.label()}</span>
-            <input
-              type="text"
-              class="w-full rounded border px-2 py-1 text-xs"
-              value={set.cssVars[font.token] ?? ''}
-              onchange={(e) => applyResolved(font.token, e.currentTarget.value.trim())}
-            />
-            {#if isPinned(font.token)}
-              <span class="shrink-0 text-amber-600 dark:text-warning" title={m.brand_editor_pinned()}>●</span>
-              <button
-                type="button"
-                class="shrink-0 text-xs underline disabled:opacity-50"
-                disabled={busy}
-                onclick={() => clearPin(font.token)}
-              >
-                {m.brand_editor_clear()}
-              </button>
-            {/if}
-          </div>
+          {@render valueRow(font.token, font.label(), false)}
         {/each}
       </section>
     </aside>
@@ -563,9 +524,6 @@
 
 <style>
   .highlighted {
-    background: oklch(96.2% 0.059 95.617);
-  }
-  :global(.dark) .highlighted {
     background: color-mix(in srgb, var(--warning) 18%, transparent);
   }
 </style>

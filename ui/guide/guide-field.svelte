@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Item } from 'eigen-sdk/official/ui'
+  import { Item, NativeSelect } from 'eigen-sdk/official/ui'
   import type { GuideState } from '../../guide/guide-state.svelte'
   import Plus from '@lucide/svelte/icons/plus'
   import X from '@lucide/svelte/icons/x'
@@ -84,15 +84,14 @@
       </div>
     {/if}
   {:else if field.type === 'member'}
-    <select
+    <NativeSelect
       {id}
-      class="h-10 rounded-md border border-input bg-card px-3 text-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
       value={textOf(g, field.id)}
       onchange={(e) => guide.set(field.id, e.currentTarget.value)}
     >
       <option value="">{m.brand_guide_choose_person()}</option>
       {#each people as p (p.id)}<option value={p.id}>{p.name}</option>{/each}
-    </select>
+    </NativeSelect>
   {:else if field.type === 'cards'}
     <div class="grid gap-2 sm:grid-cols-3" role="radiogroup" aria-labelledby="{id}-label">
       {#each field.options as o (o.id)}
@@ -201,15 +200,15 @@
                     />
                   </label>
                 {:else if c.type === 'select'}
-                  <select
-                    class="h-10 rounded-md border border-input bg-card px-2 text-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-hidden"
+                  <NativeSelect
+                    containerClass="w-full"
                     aria-label="{c.label[loc]} {i + 1}"
                     value={row[c.id] ?? ''}
                     onchange={(e) => guide.setCell(field.id, i, c.id, e.currentTarget.value)}
                   >
                     <option value="">{m.brand_guide_choose()}</option>
                     {#each c.options ?? [] as o (o.id)}<option value={o.id}>{o.label[loc]}</option>{/each}
-                  </select>
+                  </NativeSelect>
                 {:else}
                   <Textarea
                     dictation={false}

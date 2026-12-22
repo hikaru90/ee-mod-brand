@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { InMemoryBrandStore } from '../store'
 import { bindTestHost, TestActivations, TestToolRegistry } from 'eigen-sdk/official/test-kernel'
 import type { ToolContext } from 'eigen-sdk/official'
 import { expandSeeds } from '../style-format/expand'
@@ -57,11 +58,12 @@ function fakeProposeGuide() {
 
 function wiredRegistry(deps: BrandExtractToolDeps = {}) {
   const store = deps.store ?? new InMemoryBrandExtractionStore()
+  const brand = deps.brand ?? new InMemoryBrandStore()
   const activations = new TestActivations()
   const registry = new TestToolRegistry({ activations })
-  for (const descriptor of createBrandExtractTools({ store, ...deps }))
+  for (const descriptor of createBrandExtractTools({ store, brand, ...deps }))
     registry.register(descriptor)
-  return { store, registry, activations }
+  return { store, brand, registry, activations }
 }
 
 describe('brand extraction tools', () => {
@@ -158,7 +160,7 @@ describe('brand extraction tools', () => {
 
   it('the full judge loop runs through the registry: start -> propose -> judge -> accept', async () => {
     const propose = fakePropose()
-    const { store, registry, activations } = wiredRegistry({
+    const { store, registry, activations, brand } = wiredRegistry({
       capture: fakeCapture(),
       propose,
     })
@@ -193,8 +195,17 @@ describe('brand extraction tools', () => {
       'brand.extract_accept',
       { sessionId: started.sessionId, name: 'Kindred web' },
       humanAdmin,
-    )) as { stagedId: string; corpusItem: { provenance: { source: string } } }
+    )) as { stagedId: string; setId: string; corpusItem: { id: string; cssVars: Record<string, string>; provenance: { source: string } } }
     expect(accepted.corpusItem.provenance.source).toBe('extraction')
+
+    // The look is a draft brand style now, ready to adapt; the style in use is untouched.
+    expect(await brand.getVisualSet(accepted.setId)).toMatchObject({
+      name: 'Kindred web',
+      status: 'draft',
+      pickedItemIds: [accepted.corpusItem.id],
+      cssVars: accepted.corpusItem.cssVars,
+    })
+    expect(await brand.findActiveVisualSet()).toBeNull()
 
     const session = await store.requireSession(started.sessionId)
     expect(session.status).toBe('accepted')

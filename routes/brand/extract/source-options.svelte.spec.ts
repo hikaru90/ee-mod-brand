@@ -29,7 +29,7 @@ describe('brand extract: source options', () => {
     setup()
     await expect.element(page.getByTestId('extract-from-url')).toBeVisible()
     await expect.element(page.getByTestId('extract-from-guide')).toBeVisible()
-    await expect.element(page.getByLabelText('Site URL')).toBeVisible()
+    await expect.element(page.getByLabelText('Website address')).toBeVisible()
     const picker = page.getByLabelText('Brand guide')
     await expect.element(picker).toHaveAttribute('type', 'file')
     await expect.element(picker).toHaveAttribute('accept', GUIDE_ACCEPT)
@@ -40,16 +40,16 @@ describe('brand extract: source options', () => {
 
   it('captures the typed URL', async () => {
     const { oncapture } = setup()
-    const capture = page.getByRole('button', { name: 'Capture & propose' })
+    const capture = page.getByRole('button', { name: 'Get suggestions', exact: true })
     await expect.element(capture).toBeDisabled()
-    await page.getByLabelText('Site URL').fill(' https://kindred.example ')
+    await page.getByLabelText('Website address').fill(' https://kindred.example ')
     await capture.click()
     expect(oncapture).toHaveBeenCalledWith('https://kindred.example')
   })
 
   it('uploads the chosen guide', async () => {
     const { onupload } = setup()
-    const upload = page.getByRole('button', { name: 'Upload & propose' })
+    const upload = page.getByRole('button', { name: 'Upload and get suggestions' })
     await expect.element(upload).toBeDisabled()
     const file = new File(['%PDF-1.7\n'], 'Kindred CI.pdf', { type: 'application/pdf' })
     await userEvent.upload(page.getByLabelText('Brand guide'), file)
@@ -67,7 +67,7 @@ describe('brand extract: source options', () => {
       .element(message.getByRole('button', { name: 'Copy agent instructions' }))
       .toBeVisible()
     expect(page.getByTestId('extract-from-url').element().contains(message.element())).toBe(true)
-    await expect.element(page.getByRole('button', { name: 'Upload & propose' })).toBeVisible()
+    await expect.element(page.getByRole('button', { name: 'Upload and get suggestions' })).toBeVisible()
   })
 
   it('shows a refused upload in the upload option', async () => {

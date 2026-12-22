@@ -19,11 +19,8 @@ const repo = here
 
 /** Components with raw free-text fields and no dictation, each with why. */
 const NO_DICTATION: Record<string, string> = {
-  'routes/brand/editor/[setId]/+page.svelte': 'design token values (colours, sizes, font names)',
   'ui/guide/ruled-lines.svelte': 'one short line per row on the ruled page (a contribution, a cause), Enter starts the next: the longer answers of the guide (guide-area, the statement) take dictation',
-  'ui/guide/pages/value-list.svelte': 'one value word added to the list',
   'ui/guide/pages/top-values.svelte': 'a value name and two short lines per card (follow-up: dictation in the value cards)',
-  'routes/brand/extract/source-options.svelte': 'a web address (www.example.com)',
   'routes/brand/extract/specimen-mini.svelte': 'a type specimen preview, not a form',
   'specimen/Specimen.svelte': 'a component specimen sheet, not a form',
 }

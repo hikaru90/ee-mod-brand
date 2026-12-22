@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto'
-import { error } from '@sveltejs/kit'
+import { error, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
 import { pageHost } from 'eigen-sdk/official'
 import type { PageServerLoad } from 'eigen-sdk/official/ui/types'
 import { requireAdmin } from '../../../../auth'
+import { previewFontCss } from '../../../../server/preview-fonts'
 import { tr } from '../../../../server/say'
 
 /**
@@ -39,5 +40,7 @@ export const load = (async (event) => {
   if (!set) {
     error(404, await tr(event, 'brand_visual_set_missing'))
   }
-  return { set }
+  // Only a draft can be changed: the style in use is adapted from its own page.
+  if (set.status !== 'draft') redirect(302, '/brand/style')
+  return { set, fontCss: await previewFontCss(set) }
 }) satisfies PageServerLoad

@@ -108,7 +108,7 @@ export function createBrandTools(deps: BrandToolDeps = {}): ToolDescriptor[] {
   const readPermission = { roles: ['admin', 'agent'] }
 
   return localizedTools([
-    ...createBrandExtractTools(deps.extract ?? {}),
+    ...createBrandExtractTools({ brand: store, ...(deps.extract ?? {}) }),
     ...createBrandSelectionTools({ store, ...(deps.selection ?? {}) }),
     ...createBrandSocialTools({ brand: store, ...(deps.social ?? {}) }),
     ...createBrandMaterialTools({ brand: store, ...(deps.material ?? {}) }),

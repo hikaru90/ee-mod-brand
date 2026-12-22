@@ -29,6 +29,7 @@
 {#if single}
   <DictationField field={el} kind="input" testid="guide-{id}-voice">
   <input
+    data-canvas-field
     bind:this={el}
     aria-label={label}
     class="w-full min-w-0 rounded-sm bg-transparent pr-9 outline-none focus:bg-muted/50 placeholder:text-muted-foreground {guide.example ? 'placeholder:italic' : ''} {className}"
@@ -40,6 +41,7 @@
 {:else}
   <DictationField field={el} kind="textarea" testid="guide-{id}-voice">
   <textarea
+    data-canvas-field
     bind:this={el}
     aria-label={label}
     {rows}

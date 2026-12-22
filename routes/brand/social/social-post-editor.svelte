@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Heading, Text } from 'eigen-sdk/official/ui'
+  import { Heading, NativeSelect, Text } from 'eigen-sdk/official/ui'
   import type { PdfPages } from './social-pdf'
   import { resolve } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
@@ -554,13 +554,12 @@
         {#if activeLocales.length > 1}
           <div class="flex flex-col gap-1.5">
             <Label for="social-locale">{m.brand_social_language()}</Label>
-            <select
+            <NativeSelect
               id="social-locale"
-              class="h-9 w-fit rounded-md border border-border bg-background px-2 text-sm"
               bind:value={locale}
             >
               {#each activeLocales as l (l)}<option value={l}>{l}</option>{/each}
-            </select>
+            </NativeSelect>
           </div>
         {/if}
         <Button variant="outline" class="w-fit" onclick={suggest} disabled={suggesting}>

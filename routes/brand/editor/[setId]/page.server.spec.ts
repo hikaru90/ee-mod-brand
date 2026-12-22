@@ -8,6 +8,7 @@ const { execute } = vi.hoisted(() => ({ execute: vi.fn() }))
 vi.mock('../../../../auth', () => ({
   requireAdmin: async (user: unknown) => user,
 }))
+vi.mock('../../../../server/preview-fonts', () => ({ previewFontCss: async () => 'fonts' }))
 bindTestPageHost({ run: (tool, input, call) => execute(tool, input, call) })
 
 import { load } from './+page.server'
@@ -28,5 +29,13 @@ describe('/brand/editor/[setId] load', () => {
   it('an unknown set is a 404', async () => {
     execute.mockResolvedValueOnce(null)
     await expect(run('0b8f3c1e-8f5e-4c1a-9a3c-2f8d6a1b7c4d')).rejects.toMatchObject({ status: 404 })
+  })
+
+  it('a draft opens with its fonts; the style in use is adapted from its own page', async () => {
+    const draft = { id: 's1', status: 'draft', cssVars: {} }
+    execute.mockResolvedValueOnce(draft)
+    await expect(run('0b8f3c1e-8f5e-4c1a-9a3c-2f8d6a1b7c4d')).resolves.toEqual({ set: draft, fontCss: 'fonts' })
+    execute.mockResolvedValueOnce({ ...draft, status: 'active' })
+    await expect(run('0b8f3c1e-8f5e-4c1a-9a3c-2f8d6a1b7c4d')).rejects.toMatchObject({ status: 302, location: '/brand/style' })
   })
 })

@@ -142,14 +142,14 @@
             {m.brand_specimen_name()}
             <span class="form-required">{m.brand_specimen_required()}</span>
           </label>
-          <input id={`${uid}-name`} type="text" placeholder={m.brand_sample_text_input()} />
+          <input data-canvas-field id={`${uid}-name`} type="text" placeholder={m.brand_sample_text_input()} />
           <label class="form-label" for={`${uid}-topic`}>{m.brand_specimen_topic()}</label>
-          <select id={`${uid}-topic`}>
+          <select data-canvas-field id={`${uid}-topic`}>
             <option>{m.brand_specimen_topic_design_systems()}</option>
             <option>{m.brand_specimen_topic_brand_tokens()}</option>
           </select>
           <label class="form-label" for={`${uid}-notes`}>{m.brand_specimen_notes()}</label>
-          <textarea id={`${uid}-notes`} rows="3" placeholder={m.brand_specimen_textarea()}></textarea>
+          <textarea data-canvas-field id={`${uid}-notes`} rows="3" placeholder={m.brand_specimen_textarea()}></textarea>
           <button type="submit" class="form-submit">{m.brand_specimen_submit()}</button>
           <p class="form-hint">{m.brand_specimen_reply_hint()}</p>
         </form>

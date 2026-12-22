@@ -9,6 +9,8 @@ const { findActive } = vi.hoisted(() => ({ findActive: vi.fn() }))
 vi.mock('../../../store', () => ({
   defaultBrandStore: () => ({ findActiveVisualSet: findActive }),
 }))
+// The core's font cache answers in the app; here only that the shown style's fonts are asked for.
+vi.mock('../../../server/preview-fonts', () => ({ previewFontCss: async (set: { name: string } | null) => (set ? `fonts of ${set.name}` : '') }))
 
 import { load } from './+page.server'
 
@@ -37,6 +39,7 @@ describe('/brand/material load', () => {
       pins: {},
     })
     await expect(run({ id: 'member-1' })).resolves.toEqual({
+      fontCss: 'fonts of Blueprint',
       style: {
         id: 's1',
         name: 'Blueprint',
@@ -48,7 +51,7 @@ describe('/brand/material load', () => {
 
   it('no active set → style null (the empty state)', async () => {
     findActive.mockResolvedValue(null)
-    await expect(run({ id: 'member-1' })).resolves.toEqual({ style: null })
+    await expect(run({ id: 'member-1' })).resolves.toEqual({ fontCss: '', style: null })
   })
 
   it('store failures propagate loud', async () => {
