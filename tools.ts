@@ -3,6 +3,7 @@ import { isDirectHuman, toolError, type ToolDescriptor, type ToolContext } from 
 import { createBrandExtractTools, type BrandExtractToolDeps } from './extract/tools'
 import { createBrandGuideTools, type BrandGuideToolDeps } from './guide/tools'
 import { createBrandMaterialTools, type BrandMaterialToolDeps } from './material/tools'
+import { createBrandPersonaTools, type BrandPersonaToolDeps } from './personas/tools'
 import { createBrandSelectionTools, type BrandSelectionToolDeps } from './selection/tools'
 import { createBrandSocialTools, type BrandSocialToolDeps } from './social/tools'
 import {
@@ -39,6 +40,8 @@ export type BrandToolDeps = {
   material?: BrandMaterialToolDeps
   /** Deps for the brand guideline tools (store/decision model/chat/people seams). */
   guide?: BrandGuideToolDeps
+  /** Deps for the persona tools (store/guideline/chat seams). */
+  personas?: BrandPersonaToolDeps
 }
 
 /** G8: strategic brand decisions are human-owned; agents never self-author boundaries (G19). */
@@ -113,6 +116,7 @@ export function createBrandTools(deps: BrandToolDeps = {}): ToolDescriptor[] {
     ...createBrandSocialTools({ brand: store, ...(deps.social ?? {}) }),
     ...createBrandMaterialTools({ brand: store, ...(deps.material ?? {}) }),
     ...createBrandGuideTools(deps.guide ?? {}),
+    ...createBrandPersonaTools(deps.personas ?? {}),
     {
       name: 'brand.set_create',
       module: 'brand',

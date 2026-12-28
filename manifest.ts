@@ -56,10 +56,15 @@ export const BRAND_TOOL_NAMES = [
   'brand.guide_reset',
   'brand.guide_picture_add',
   'brand.guide_picture_get',
+  'brand.persona_list',
+  'brand.persona_create',
+  'brand.persona_update',
+  'brand.persona_delete',
+  'brand.persona_draft',
 ] as const
 
-/** Brand writes the approval policy gates (APPROVAL_REQUIRED_TOOLS): deleting a social post and its files. */
-export const BRAND_WRITE_TOOLS = ['brand.social_post_delete'] as const
+/** Brand writes the approval policy gates (APPROVAL_REQUIRED_TOOLS): deleting a social post and its files, or a persona. */
+export const BRAND_WRITE_TOOLS = ['brand.social_post_delete', 'brand.persona_delete'] as const
 
 /**
  * The company's brand as executable context (phase-2c + phase-2d). Guideline
@@ -74,12 +79,12 @@ export const brandManifest: OfficialModuleManifestFull = {
   name: 'Brand',
   version: '0.5.0',
   description:
-    'The brand guideline (a process of five phases the company writes and decides step by step, checked by the decision model), and the brand kernel: versioned guideline sets (voice exemplars, lexicon, criteria, visual tokens, glossary) with exemplar-first activation guards, the phase-2d design-system extraction judge loop (site capture or brand guide upload -> propose -> judge -> stage), the phase-2d selection wizard (cluster grid -> centroid matches -> draft visual set), the brand style of the company, used in Material, Social and emails and never on the app itself (visual_set_activate, approval-gated; style_use, an owner or admin click), the phase-2d visual editor (seed re-expansion + owner pins, draft-only), and the Social post library (branded graphics or uploaded media, captions per network suggested in the brand voice; nothing is posted to the networks).',
+    'The brand guideline (a process of five phases the company writes and decides step by step, checked by the decision model), the personas (invented people who stand for the customers, each line marked as heard first-hand, from a study or a guess), and the brand kernel: versioned guideline sets (voice exemplars, lexicon, criteria, visual tokens, glossary) with exemplar-first activation guards, the phase-2d design-system extraction judge loop (site capture or brand guide upload -> propose -> judge -> stage), the phase-2d selection wizard (cluster grid -> centroid matches -> draft visual set), the brand style of the company, used in Material, Social and emails and never on the app itself (visual_set_activate, approval-gated; style_use, an owner or admin click), the phase-2d visual editor (seed re-expansion + owner pins, draft-only), and the Social post library (branded graphics or uploaded media, captions per network suggested in the brand voice; nothing is posted to the networks).',
   tools: [...BRAND_TOOL_NAMES],
   permissions: { roles: ['admin', 'agent'] },
   // Phase-2c (G8/D5): guideline-set activation is a strategic brand decision; phase-2d M5 (V9):
   // visual-set activation changes the style of everything the company sends out (never the app itself);
-  // Social: an agent's delete of a post and its files. All wait on the approval mode.
+  // Social: an agent's delete of a post and its files, or of a persona. All wait on the approval mode.
   approvalGated: ['brand.set_activate', 'brand.visual_set_activate', ...BRAND_WRITE_TOOLS],
   system: true,
 }
