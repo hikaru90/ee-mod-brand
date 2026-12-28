@@ -12,6 +12,9 @@ bindBrandContext({
   brandFonts: { inlineFontFaceCss: async () => '' },
 } as never)
 
+// No font of the company's own: every family comes from the font cache.
+vi.mock('../../../../../design/assets', async (original) => ({ ...(await original<object>()), defaultDesignAssetStore: () => ({ list: async () => [] }) }))
+
 /**
  * The export endpoint over the real export path: the active style and the
  * company logo stubbed, the headless browser either missing (the real probe,

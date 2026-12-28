@@ -27,6 +27,7 @@ describe('brand social: library', () => {
       status: 'draft',
       plannedFor: null,
       subreddit: null,
+      design: null,
       media: [],
       createdBy: 'orchestrator',
       createdByKind: 'agent',
@@ -55,6 +56,8 @@ describe('brand social: library', () => {
     const r = render(SocialLibrary, {
       posts: [],
       style,
+      design: null,
+      layout: null,
       activeLocales: [],
       assistantOn: true,
       api: fakeApi(),

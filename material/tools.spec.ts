@@ -1,6 +1,6 @@
 import type { MaterialRenderer } from './export'
 import type { MaterialChat } from './texts'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { bindTestHost, officialTestContext, TestActivations, testBrainPrincipal, TestToolRegistry } from 'eigen-sdk/official/test-kernel'
 import { bindBrandContext } from '../context'
 import type { ToolContext } from 'eigen-sdk/official'
@@ -15,6 +15,9 @@ bindBrandContext({
   ...officialTestContext({ moduleId: 'brand' }),
   brandFonts: { inlineFontFaceCss: async () => '' },
 } as never)
+
+// No font of the company's own: every family comes from the font cache.
+vi.mock('../design/assets', async (original) => ({ ...(await original<object>()), defaultDesignAssetStore: () => ({ list: async () => [] }) }))
 
 /** The company brain acting as Ana (CB3: the principal IS the person). */
 const agentCtx: ToolContext = {
