@@ -339,7 +339,7 @@
   {#if post.design}
     <!-- Made from the design system: its texts are changed there and it is drawn anew, never file by file. -->
     <div class="flex flex-col items-start gap-3 rounded-xl bg-muted p-4" data-testid="social-design">
-      <Text as="p">{post.design.problems.length === 0 ? m.brand_social_design_ok() : m.brand_social_design_problems()}</Text>
+      <Text as="p">{post.design.problems.length > 0 ? m.brand_social_design_problems() : post.design.wordsChecked ? m.brand_social_design_ok() : m.brand_social_design_look_ok()}</Text>
       {#if post.design.problems.length > 0}
         <ul class="flex flex-col gap-1">
           {#each post.design.problems as problem, i (i)}
@@ -347,6 +347,7 @@
           {/each}
         </ul>
       {/if}
+      {#if !post.design.wordsChecked}<Text as="p" size="small" tone="muted">{m.brand_social_design_words_unchecked()}</Text>{/if}
       {#if onDesign}<Button variant="outline" onclick={onDesign}>{m.brand_social_design_change()}</Button>{/if}
     </div>
   {:else if !isGraphic}

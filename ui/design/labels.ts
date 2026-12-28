@@ -9,5 +9,6 @@ const FORMAT: Record<SocialFormatId, () => string> = {
 }
 /** A format's name in the reader's language (SOCIAL_FORMATS' own names stay the tools' English). */
 export const formatLabel = (id: SocialFormatId) => FORMAT[id]()
-/** The formats as tabs, the feed's portrait first. */
-export const formatTabs = () => [...SOCIAL_FORMATS].sort((a, b) => Number(b.id === 'portrait') - Number(a.id === 'portrait')).map((f) => ({ id: f.id, label: formatLabel(f.id), title: f.ratio }))
+const TAB: Partial<Record<SocialFormatId, () => string>> = { story: m.brand_design_tab_story, landscape: m.brand_design_tab_link }
+/** The formats as tabs, the feed's portrait first, short enough to stand side by side on a phone. */
+export const formatTabs = () => [...SOCIAL_FORMATS].sort((a, b) => Number(b.id === 'portrait') - Number(a.id === 'portrait')).map((f) => ({ id: f.id, label: (TAB[f.id] ?? FORMAT[f.id])(), title: `${formatLabel(f.id)} ${f.ratio}` }))

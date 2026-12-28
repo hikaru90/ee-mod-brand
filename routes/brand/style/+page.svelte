@@ -129,7 +129,7 @@
       <Heading level={2}>{m.brand_style_colors()}</Heading>
       <Card.Root>
         <Card.Content>
-          <ul class="grid gap-x-6 gap-y-4 @lg:grid-cols-2 @3xl:grid-cols-3">
+          <ul class="grid gap-x-6 gap-y-4 @xl:grid-cols-2 @3xl:grid-cols-3">
             {#each view.design.colors as color (color.id)}
               {@const code = colorCode(view, color.value)}
               <li class="flex items-center gap-3">
@@ -172,7 +172,7 @@
           <Heading level={2}>{m.brand_design_parts()}</Heading>
           <Text as="p" tone="muted">{m.brand_design_parts_intro()}</Text>
         </div>
-        <ul class="grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
+        <ul class="grid gap-3 @xl:grid-cols-2 @3xl:grid-cols-3">
           {#each parts as part (part.id)}
             {@const picture = drawn(() => partPreview(view, part), uiLocale())}
             <li class="flex flex-col overflow-hidden rounded-xl border border-border bg-card">

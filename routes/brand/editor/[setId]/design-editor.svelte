@@ -124,7 +124,7 @@
   {#each [{ kind: 'parts' as const, title: m.brand_design_parts(), add: m.brand_design_part_add() }, { kind: 'layouts' as const, title: m.brand_design_layouts(), add: m.brand_design_layout_add() }] as group (group.kind)}
     <section class="flex flex-col gap-3">
       {@render head(group.title, group.add, () => (editing = blank[group.kind]()))}
-      <ul class="grid gap-3 @lg:grid-cols-2 @3xl:grid-cols-3">
+      <ul class="grid gap-3 @xl:grid-cols-2 @3xl:grid-cols-3">
         {#each design[group.kind] as piece (`${piece.channel}-${piece.id}`)}
           {@const picture = drawn(() => (group.kind === 'parts' ? partPreview(view, piece) : piece.channel === 'email' ? layoutEmail(view, piece) : layoutCanvas(view, piece, 'portrait')), uiLocale())}
           <li class="flex flex-col overflow-hidden rounded-xl border border-border bg-card">

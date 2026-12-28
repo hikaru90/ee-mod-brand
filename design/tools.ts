@@ -237,7 +237,7 @@ export function createBrandDesignTools(deps: BrandDesignToolDeps = {}): ToolDesc
           const files: UploadFile[] = drawn.video
             ? [{ name: fileName(title, format, 'mp4'), mime: 'video/mp4', bytes: drawn.video }]
             : drawn.pictures.map((p, n) => ({ name: fileName(title, format, 'png', drawn.pictures.length > 1 ? n + 1 : undefined), mime: 'image/png', bytes: p.bytes }))
-          const design = socialDesignSchema.parse({ format, slides: pictures, motion, problems: drawn.check.problems })
+          const design = socialDesignSchema.parse({ format, slides: pictures, motion, problems: drawn.check.problems, wordsChecked: drawn.check.words_checked })
           let post: SocialPost = await (await media()).designPost(postId ? { postId } : { actor: actorOf(ctx), fields: fields! }, design, files)
           if (patch) post = await (await posts()).update(patch)
           return { ...post, href: `/brand/social?post=${post.id}`, check: drawn.check, image: await toLookAt(await sideBySide(drawn.pictures)) }

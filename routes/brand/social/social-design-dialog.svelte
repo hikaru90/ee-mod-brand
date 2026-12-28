@@ -152,7 +152,7 @@
               <Input id="design-title" bind:value={title} required maxlength={120} />
             </div>
             <div class="flex flex-col gap-2">
-              <span class="text-sm font-medium" id="design-networks">{m.brand_social_networks()}</span>
+              <Label id="design-networks">{m.brand_social_networks()}</Label>
               <div class="flex flex-wrap items-center gap-2" role="group" aria-labelledby="design-networks">
                 {#each SOCIAL_NETWORKS as n (n)}
                   <Button type="button" variant={networks.includes(n) ? 'secondary' : 'ghost'} aria-pressed={networks.includes(n)} onclick={() => toggle(n)}>{SOCIAL_NETWORK_LABELS[n]}</Button>

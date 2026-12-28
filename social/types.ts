@@ -116,6 +116,8 @@ export const socialDesignSchema = z
     motion: z.boolean().default(false),
     /** What the last check found; an assistant can't mark the post ready while something breaks a rule. */
     problems: z.array(z.object({ slide: z.number().int(), rule: z.string(), text: z.string() }).strict()).default([]),
+    /** false: the decision model did not answer, so the rules about words are unchecked. */
+    wordsChecked: z.boolean().default(true),
   })
   .strict()
 export type SocialDesign = z.infer<typeof socialDesignSchema>
