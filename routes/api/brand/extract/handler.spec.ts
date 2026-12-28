@@ -9,6 +9,8 @@ import {
   CaptureNavigationError,
 } from '../../../../extract/capture-errors'
 import { GuideUploadError } from '../../../../extract/guide'
+import { CandidatesInvalidError } from '../../../../extract/propose'
+import { localizeError } from '../../../../said'
 
 const { executeMock } = vi.hoisted(() => ({ executeMock: vi.fn() }))
 
@@ -68,6 +70,20 @@ describe('executeBrandExtractTool', () => {
       agent: { tool: 'brand.extract_start', code: 'CaptureNavigationError' },
     })
     expect(body.agent.cause).toContain('page.goto: Timeout 30000ms exceeded.')
+  })
+
+  it('answers a round without one usable look with 502, a plain sentence and the fields in the report', async () => {
+    // As the tool throws it: worded for its reader (localizedTools).
+    executeMock.mockRejectedValueOnce(
+      localizeError(new CandidatesInvalidError('Color-led: seeds.imageryDirection: expected object, received null'), 'de'),
+    )
+    const response = await executeBrandExtractTool('brand.extract_propose', { sessionId: 'x' }, { id: 'owner-1' })
+    expect(response.status).toBe(502)
+    const body = await response.json()
+    const sentence =
+      'Die drei Vorschläge der KI waren nicht brauchbar, daher gibt es noch nichts zur Auswahl. Versuch es noch einmal.'
+    expect(body).toMatchObject({ code: 'extract_candidates_invalid', message: sentence, error: sentence })
+    expect(body.agent.cause).toContain('seeds.imageryDirection')
   })
 
   it('answers a refused brand guide with its own status and sentence', async () => {

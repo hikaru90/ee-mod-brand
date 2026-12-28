@@ -1,6 +1,8 @@
 import type { GuideMime } from './guide'
 import type { AttachmentChatInput, ChatAttachment, ChatMessageWithAttachments as ChatMessage } from 'eigen-sdk/official'
+import { z } from 'zod'
 import { brandContext } from '../context'
+import { carry, said } from '../said'
 import { expandSeeds } from '../style-format/expand'
 import { brandSeedsSchema, SEED_SHAPE_DESCRIPTION, type BrandSeeds } from '../style-format/seeds'
 
@@ -66,7 +68,7 @@ export type ProposeDeps = {
 function systemPrompt(): string {
   return [
     'You are a design-system extractor. You convert computed-style evidence from a website into the canonical brand seed format.',
-    'The seed format (JSON):',
+    'The seed format (JSON Schema):',
     JSON.stringify(SEED_SHAPE_DESCRIPTION),
     'Rules: choose OFL-licensed font family names only; seedColor chroma stays within 0..0.4; scaleSteps is an integer 4..8; spaceRhythm has 4..8 positive multipliers; darkModeStrategy is always "invert-tone".',
     'Output ONLY JSON of the shape { "seeds": {...} } — no prose, no markdown fence.',
@@ -154,6 +156,31 @@ async function defaultChatCompletion(input: Parameters<ChatCompletionFn>[0]): Pr
   return brandContext().llm.chat(chatInput)
 }
 
+const answerSchema = z.object({ seeds: brandSeedsSchema })
+
+/** Why a candidate was refused: every offending field by its path, or the error's own sentence. */
+function refusalOf(err: unknown): string {
+  if (err instanceof z.ZodError) {
+    return err.issues.map((i) => `${i.path.join('.') || 'answer'}: ${i.message}`).join('; ')
+  }
+  return err instanceof Error ? err.message : String(err)
+}
+
+/**
+ * No lens gave a usable look: a typed failure the route answers with a plain
+ * sentence and an agent report. `message` and `cause` hold each lens's reason;
+ * the boundary rewrites `message` for the person (said.ts).
+ */
+export class CandidatesInvalidError extends Error {
+  readonly code = 'extract_candidates_invalid' as const
+
+  constructor(detail: string) {
+    super(`all three extraction candidates invalid — ${detail}`, { cause: new Error(detail) })
+    carry(this, said('brand_extract_all_invalid'))
+    this.name = 'CandidatesInvalidError'
+  }
+}
+
 /** One round: the three lenses in parallel, each answer parsed, zod-validated and expanded. */
 async function runLensRound(args: {
   chatCompletion: ChatCompletionFn
@@ -174,19 +201,20 @@ async function runLensRound(args: {
           responseFormat: 'json_object',
           ...(args.aiSessionId === undefined ? {} : { aiSessionId: args.aiSessionId }),
         })
-        const parsed = parseJsonCandidate(extractContent(response)) as { seeds?: unknown }
-        const seeds = brandSeedsSchema.parse(parsed.seeds)
+        const { seeds } = answerSchema.parse(parseJsonCandidate(extractContent(response)))
         const expanded = expandSeeds(seeds)
         return { label, seeds, cssVars: expanded.cssVars, darkCssVars: expanded.darkCssVars }
       } catch (err) {
-        return { label, error: err instanceof Error ? err.message : String(err) }
+        const error = refusalOf(err)
+        console.warn('[brand.extract_propose] candidate invalid', { task: args.task, label, error: error.slice(0, 500) })
+        return { label, error }
       }
     }),
   )
 
   if (results.every((r) => 'error' in r)) {
     const detail = results.map((r) => `${r.label}: ${'error' in r ? r.error : 'ok'}`).join(' | ')
-    throw new Error(`all three extraction candidates invalid — ${detail}`)
+    throw new CandidatesInvalidError(detail)
   }
   return results
 }
@@ -225,7 +253,7 @@ function guideAttachment(guide: GuideForModel): ChatAttachment {
 function guideSystemPrompt(): string {
   return [
     "You are a design-system extractor. You convert a company's brand guide (attached as a PDF or an image) into the canonical brand seed format.",
-    'The seed format (JSON):',
+    'The seed format (JSON Schema):',
     JSON.stringify(SEED_SHAPE_DESCRIPTION),
     "Read what the guide specifies first: its named brand colors (convert them to OKLCH), its typefaces and type hierarchy, the colors of its logo, and its rules for spacing, corners, shadows and imagery. Where the guide is silent, infer from how the guide's own pages are designed.",
     'Rules: choose OFL-licensed font family names only — when the guide names a typeface that is not OFL-licensed, choose the closest OFL family; seedColor chroma stays within 0..0.4; scaleSteps is an integer 4..8; spaceRhythm has 4..8 positive multipliers; darkModeStrategy is always "invert-tone".',

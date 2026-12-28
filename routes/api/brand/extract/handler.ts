@@ -5,6 +5,7 @@ import { pageHost, pageRefusal, type ReaderRequestEvent } from 'eigen-sdk/offici
 import { kernelProblemOf } from '../handler'
 import { BrowserUnavailableError, CaptureNavigationError } from '../../../../extract/capture-errors'
 import { GuideUploadError } from '../../../../extract/guide'
+import { CandidatesInvalidError } from '../../../../extract/propose'
 import { tr } from '../../../../server/say'
 
 /**
@@ -74,8 +75,9 @@ function compactInput(input: unknown): unknown {
 
 /**
  * The extraction's typed failures as plain answers: no browser on this server
- * (503 — capture can't run here, the guide upload can), a refused brand guide
- * (its own 400/413/415). Anything else is not answered here.
+ * (503 — capture can't run here, the guide upload can), a site that did not
+ * load or a round without one usable look (502), a refused brand guide (its own
+ * 400/413/415). Anything else is not answered here.
  */
 export function brandExtractErrorResponse(err: unknown, ctx: ExtractCtx): Response | null {
   if (err instanceof BrowserUnavailableError) {
@@ -105,6 +107,22 @@ export function brandExtractErrorResponse(err: unknown, ctx: ExtractCtx): Respon
           nextSteps: [
             `The headless browser could not load ${err.url} within the capture's navigation timeout (modules/brand/extract/navigation.ts); \`cause\` holds the browser's own error.`,
             'Check that the site answers from this server (DNS, TLS, firewall, bot protection). If it loads but slowly, change the navigation policy; never fall back to a partial capture.',
+          ],
+        }),
+      },
+      { status: 502 },
+    )
+  }
+  if (err instanceof CandidatesInvalidError) {
+    return json(
+      {
+        message: err.message,
+        code: err.code,
+        ...pageHost().errorReport(err, {
+          ...ctx,
+          plain: () => err.message,
+          nextSteps: [
+            '`cause` names what was wrong with each of the three answers, field by field. A field that fails in all three means the model and the seed schema (style-format/seeds.ts) disagree; fix it there, never by loosening the check.',
           ],
         }),
       },

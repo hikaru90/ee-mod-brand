@@ -26,6 +26,7 @@ export const brandServerMessages = defineMessages('brand', {
       "Capturing a website needs a browser on the server, and this install doesn't have one. Upload your brand guide instead.",
     brand_capture_navigation:
       "We couldn't open {url}: the site didn't finish loading within {seconds} seconds. Check that it opens in a browser and try again, or upload your brand guide instead.",
+    brand_extract_all_invalid: 'The AI’s three suggestions couldn’t be used, so there is nothing to choose from yet. Try again.',
     brand_upload_form: 'Send the brand guide as a multipart form with a “file” field.',
     brand_upload_choose: 'Choose a brand guide file: a PDF, PNG, JPEG or WebP.',
     brand_upload_no_name: 'The brand guide needs a file name.',
@@ -115,6 +116,7 @@ export const brandServerMessages = defineMessages('brand', {
       'Um eine Website zu erfassen, braucht der Server einen Browser, und diese Installation hat keinen. Lade stattdessen dein Markenhandbuch hoch.',
     brand_capture_navigation:
       '{url} ließ sich nicht öffnen: Die Seite war nach {seconds} Sekunden noch nicht geladen. Prüfe, ob sie sich im Browser öffnet, und versuche es noch einmal – oder lade stattdessen dein Markenhandbuch hoch.',
+    brand_extract_all_invalid: 'Die drei Vorschläge der KI waren nicht brauchbar, daher gibt es noch nichts zur Auswahl. Versuch es noch einmal.',
     brand_upload_form: 'Schicke das Markenhandbuch als Multipart-Formular mit einem Feld „file“.',
     brand_upload_choose: 'Wähle eine Datei mit dem Markenhandbuch: PDF, PNG, JPEG oder WebP.',
     brand_upload_no_name: 'Das Markenhandbuch braucht einen Dateinamen.',
