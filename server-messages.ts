@@ -92,6 +92,8 @@ export const brandServerMessages = defineMessages('brand', {
     brand_material_no_token: 'The active style has no {token} token, which brand material is drawn with.',
     brand_material_no_style: 'There is no brand style yet: get one under Brand › Style first.',
     brand_material_no_browser: 'Exporting brand material needs a browser on the server, and this install doesn’t have one.',
+    brand_persona_missing: 'This persona no longer exists.',
+    brand_persona_ai_unreadable: 'The AI’s draft couldn’t be read ({tries} tries). Try again.',
     brand_material_font_failed: 'The style’s font {fonts} could not be loaded for the export. Try again in a moment.',
   },
   de: {
@@ -181,6 +183,8 @@ export const brandServerMessages = defineMessages('brand', {
     brand_material_no_token: 'Der aktive Stil hat kein Token {token}, mit dem Markenmaterial gezeichnet wird.',
     brand_material_no_style: 'Es gibt noch keinen Markenstil: Hol dir zuerst einen unter Marke › Stil.',
     brand_material_no_browser: 'Für den Export von Markenmaterial braucht der Server einen Browser, und diese Installation hat keinen.',
+    brand_persona_missing: 'Diese Persona gibt es nicht mehr.',
+    brand_persona_ai_unreadable: 'Der Entwurf der KI war nicht lesbar ({tries} Versuche). Versuch es noch einmal.',
     brand_material_font_failed: 'Die Schrift {fonts} des Stils ließ sich für den Export nicht laden. Versuche es gleich noch einmal.',
   },
 })

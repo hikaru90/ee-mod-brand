@@ -39,7 +39,7 @@ export async function liveGuideStore(): Promise<GuideStore> {
 
 
 /** What the AI's side refuses, as a sentence for the person; anything else is a real failure. */
-function aiFailure(err: unknown): unknown {
+export function aiFailure(err: unknown): unknown {
   if (isLlmNotConfigured(err)) return new GuideError('unavailable', said('brand_guide_no_ai'), { cause: err })
   if (isLlmTimeout(err)) return new GuideError('upstream', said('brand_guide_ai_timeout'), { cause: err })
   const status = llmHttpStatus(err)
