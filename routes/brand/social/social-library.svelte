@@ -17,11 +17,14 @@
     type SocialPost,
     type SocialPostStatus,
   } from '../../../social/types'
+  import { designApi, type DesignApi } from '../../../design/design-api'
+  import type { DesignView } from '../../../design/view'
   import { brandShownError } from '../brand-errors'
   import { assistantPrefill, mediaUrl, socialApi, type SocialApi } from './social-api'
   import SocialGraphicView from './social-graphic.svelte'
   import { renderPdfFirstPage, renderPdfPages, type PdfPages, type PdfThumbnail } from './social-pdf'
   import Play from '@lucide/svelte/icons/play'
+  import SocialDesignDialog from './social-design-dialog.svelte'
   import SocialPdfThumb from './social-pdf-thumb.svelte'
   import SocialPostEditor from './social-post-editor.svelte'
   import SocialUploadDialog from './social-upload-dialog.svelte'
@@ -44,7 +47,10 @@
     activeLocales,
     assistantOn,
     selected: initialSelected = null,
+    design = null,
+    layout: startLayout = null,
     api = socialApi(),
+    designs = designApi(m.brand_design_what()),
     pdfPages = renderPdfPages,
     pdfThumb = renderPdfFirstPage,
   }: {
@@ -53,7 +59,12 @@
     activeLocales: string[]
     assistantOn: boolean
     selected?: string | null
+    /** The design system posts are made from; null without a style. */
+    design?: DesignView | null
+    /** Opens "From a layout" with this one (?layout=). */
+    layout?: string | null
     api?: SocialApi
+    designs?: DesignApi
     pdfPages?: PdfPages
     /** Page 1 of a PDF post as its small-view thumbnail (tests pass a fake). */
     pdfThumb?: PdfThumbnail
@@ -79,6 +90,7 @@
     const url = new URL(window.location.href)
     if (id) url.searchParams.set('post', id)
     else url.searchParams.delete('post')
+    url.searchParams.delete('layout')
     replaceState(url, {})
   }
   let filter = $state<SocialPostStatus | 'all'>('all')
@@ -89,6 +101,10 @@
     rememberedFilter.save(next)
   }
   let uploadOpen = $state(false)
+  const hasLayouts = $derived(design?.design.layouts.some((l) => l.channel === 'canvas') ?? false)
+  /** "From a layout" is open: for a new post, or to change one that was made this way. */
+  // svelte-ignore state_referenced_locally
+  let designing = $state.raw<{ post: SocialPost | null; layout: string | null } | null>(startLayout !== null && design?.design.layouts.some((l) => l.channel === 'canvas') ? { post: null, layout: startLayout } : null)
   let error = $state<ShownError | null>(null)
   let creating = $state(false)
 
@@ -147,6 +163,9 @@
         href={`?prefill=${encodeURIComponent(assistantPrefill())}`}
         data-testid="social-assistant">{m.brand_social_create_with_assistant()}</Button
       >
+    {/if}
+    {#if hasLayouts}
+      <Button variant="outline" onclick={() => (designing = { post: null, layout: null })} data-testid="social-from-layout">{m.brand_social_design_new()}</Button>
     {/if}
     <Button variant="outline" onclick={newGraphic} disabled={!style || creating}>{m.brand_social_new_graphic()}</Button
     >
@@ -292,6 +311,7 @@
             {activeLocales}
             {api}
             {pdfPages}
+            onDesign={hasLayouts ? () => (designing = { post: selected, layout: null }) : undefined}
             onSaved={replace}
             onDeleted={(id) => {
               posts = posts.filter((p) => p.id !== id)
@@ -313,3 +333,18 @@
     filter = 'all'
   }}
 />
+
+{#if designing && design}
+  <SocialDesignDialog
+    view={design}
+    api={designs}
+    post={designing.post}
+    layout={designing.layout}
+    onSaved={(post) => {
+      replace(post)
+      select(post.id)
+      filter = 'all'
+    }}
+    onClose={() => (designing = null)}
+  />
+{/if}

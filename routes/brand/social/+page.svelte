@@ -29,5 +29,7 @@
     activeLocales={data.activeLocales}
     assistantOn={page.data.shell?.assistant ?? false}
     selected={data.selected}
+    design={data.design}
+    layout={data.layout}
   />
 </div>

@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Badge, Button, goto, Heading, Input, invalidateAll, Label, NativeSelect, Text } from 'eigen-sdk/official/ui'
+  import { Badge, Button, goto, Heading, Input, invalidateAll, Label, NativeSelect, PillTabs, Text } from 'eigen-sdk/official/ui'
   import type { BrandSeeds } from '../../../../style-format/seeds'
   import type { load } from './+page.server'
   import { converter, formatHex, parse } from 'culori'
@@ -16,9 +16,11 @@
     type SpecimenSectionId,
   } from '../../../../style-format/drivers'
   import { brandRequestError, brandShownError } from '../../brand-errors'
+  import DesignEditor from './design-editor.svelte'
 
   /**
-   * Visual editor (phase-2d M6, V8): draft specimen canvas + token panel.
+   * The editor of a draft: its design system (design-editor.svelte), and the colours and fonts under it
+   * (phase-2d M6, V8): draft specimen canvas + token panel.
    * Every write goes through brand.visual_set_update (human-only, draft-only):
    * seed edits re-expand deterministically, resolved-value edits pin. No
    * drag/layout manipulation, no LLM. Highlight logic is pure $derived +
@@ -39,6 +41,7 @@
 
   let set = $state<VisualSet>($state.snapshot(data.set) as unknown as VisualSet)
   let seedForm = $state<BrandSeeds | null>(set.seeds ? $state.snapshot(set.seeds) : null)
+  let part = $state<'design' | 'basics'>('design')
   let dark = $state(false)
   let selectedSection = $state<SpecimenSectionId | null>(null)
   let busy = $state(false)
@@ -245,10 +248,22 @@
       }}
     />
     <Badge variant="secondary">{m.brand_editor_draft()}</Badge>
+    <PillTabs
+      role="group"
+      label={m.brand_editor_part()}
+      tabs={[
+        { id: 'design' as const, label: m.brand_design_heading() },
+        { id: 'basics' as const, label: m.brand_editor_basics() },
+      ]}
+      current={part}
+      onselect={(id) => (part = id)}
+    />
     <div class="flex flex-wrap items-center gap-2 @3xl:ml-auto">
-      <Button variant="outline" aria-pressed={dark} onclick={() => (dark = !dark)}>
-        {dark ? m.brand_editor_dark_preview() : m.brand_editor_light_preview()}
-      </Button>
+      {#if part === 'basics'}
+        <Button variant="outline" aria-pressed={dark} onclick={() => (dark = !dark)}>
+          {dark ? m.brand_editor_dark_preview() : m.brand_editor_light_preview()}
+        </Button>
+      {/if}
       <Button disabled={busy} onclick={() => void use()} data-testid="style-use">{m.brand_editor_use()}</Button>
     </div>
     <Text as="p" size="small" tone="muted" class="basis-full">{m.brand_editor_use_hint()}</Text>
@@ -262,6 +277,9 @@
     />
   {/if}
 
+  {#if part === 'design'}
+    <DesignEditor view={{ ...data.view, cssVars: set.cssVars }} files={data.files} />
+  {:else}
   <div class="flex min-h-0 flex-1 flex-col @4xl:flex-row">
     <div class="min-w-0 flex-1 p-4">
       <Specimen
@@ -520,6 +538,7 @@
       </section>
     </aside>
   </div>
+  {/if}
 </div>
 
 <style>

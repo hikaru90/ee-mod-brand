@@ -2,10 +2,14 @@ import { randomUUID } from 'node:crypto'
 import { error, json } from '@sveltejs/kit'
 import { z } from 'zod'
 import { pageHost, pageRefusal, toolErrorCode, type ReaderRequestEvent } from 'eigen-sdk/official'
+import { DesignError } from '../../../design/types'
 import { GuideError } from '../../../guide/types'
+import { SocialPostError } from '../../../social/types'
 import { tr } from '../../../server/say'
 
 const GUIDE_STATUS: Record<GuideError['code'], number> = { invalid: 400, forbidden: 403, not_found: 404, unavailable: 503, upstream: 502 }
+/** Brand's own refusals with a plain sentence (the guideline's, the design system's, the social posts'). */
+const refusalStatus = (err: unknown): number | null => (err instanceof GuideError || err instanceof DesignError || err instanceof SocialPostError ? GUIDE_STATUS[err.code] : null)
 
 /**
  * Route-side executor for the brand selection wizard tools (phase-2d M4).
@@ -46,8 +50,10 @@ export async function executeBrandTool(
         { status: 400 },
       )
     }
-    if (err instanceof GuideError) {
-      return json({ message: err.message, ...pageHost().errorReport(err, { ...ctx, plain: () => err.message }) }, { status: GUIDE_STATUS[err.code] })
+    const refused = refusalStatus(err)
+    if (refused !== null) {
+      const { message } = err as Error
+      return json({ message, ...pageHost().errorReport(err, { ...ctx, plain: () => message }) }, { status: refused })
     }
     const problem = kernelProblemOf(err)
     if (problem) {
@@ -76,7 +82,7 @@ export async function parseJsonBody(reader: ReaderRequestEvent): Promise<unknown
   }
 }
 
-/** A brand.guide_* tool as the signed-in person, with the roles they really have. */
+/** A brand tool as the signed-in person, with the roles they really have. */
 export async function guideRoute(
   name: string,
   input: unknown,

@@ -1,14 +1,15 @@
 import { randomUUID } from 'node:crypto'
 import { error, redirect } from '@sveltejs/kit'
 import { z } from 'zod'
-import { pageHost } from 'eigen-sdk/official'
+import { pageHost, readerLocale } from 'eigen-sdk/official'
 import type { PageServerLoad } from 'eigen-sdk/official/ui/types'
 import { requireAdmin } from '../../../../auth'
-import { previewFontCss } from '../../../../server/preview-fonts'
+import { defaultDesignAssetStore } from '../../../../design/assets'
+import { liveDesign } from '../../../../server/design'
 import { tr } from '../../../../server/say'
 
 /**
- * Visual editor surface (phase-2d M6, V8). Owner/admin only: loads one visual
+ * The editor of a draft: its design system, and its colours and fonts. Owner/admin only: loads one visual
  * set (draft expected — writes are draft-only) through the kernel registry,
  * the same path MCP uses. All edits go through
  * POST /api/brand/visual-sets/[id]/update -> brand.visual_set_update.
@@ -42,5 +43,8 @@ export const load = (async (event) => {
   }
   // Only a draft can be changed: the style in use is adapted from its own page.
   if (set.status !== 'draft') redirect(302, '/brand/style')
-  return { set, fontCss: await previewFontCss(set) }
+  const service = liveDesign()
+  const at = await service.required(await readerLocale(event), set.id)
+  const [view, files] = await Promise.all([service.view(at), defaultDesignAssetStore().list()])
+  return { set, view, files, fontCss: view.fontCss }
 }) satisfies PageServerLoad

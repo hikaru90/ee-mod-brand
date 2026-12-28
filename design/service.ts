@@ -13,6 +13,7 @@ import { canvasDocument, designFamilies, withAssets, type AssetUrl } from './doc
 import { expandHtml, layoutHtml, partHtml } from './expand'
 import type { MeasureInput, PieceFacts } from './measure'
 import { COMPANY_LOGO, DesignError, type Design } from './types'
+import type { DesignView } from './view'
 
 /**
  * The design system at work: which one holds, a piece made from it (a layout with its texts, or free HTML
@@ -77,7 +78,7 @@ export function createDesignService(deps: DesignDeps) {
   }
 
   /** Where each named picture is: addresses of this box for a page, data for the headless browser. */
-  async function assetUrls(how: 'linked' | 'inline'): Promise<AssetUrl> {
+  async function assetMap(how: 'linked' | 'inline'): Promise<Map<string, string>> {
     const urls = new Map<string, string>()
     const logo = await deps.logo()
     if (logo) urls.set(COMPANY_LOGO, dataUrl(logo))
@@ -89,7 +90,17 @@ export function createDesignService(deps: DesignDeps) {
         if (file) urls.set(a.name, dataUrl(file))
       }
     }
+    return urls
+  }
+  async function assetUrls(how: 'linked' | 'inline'): Promise<AssetUrl> {
+    const urls = await assetMap(how)
     return (name) => urls.get(name) ?? null
+  }
+
+  /** What a page needs to draw it itself: nothing but data and addresses on this box. */
+  async function view(at: Current): Promise<DesignView> {
+    const [fontCss, assets] = await Promise.all([deps.fontCss(designFamilies(at.set), 'linked'), assetMap('linked')])
+    return { setId: at.set.id, name: at.set.name, own: at.own, cssVars: at.set.cssVars, design: at.design, fontCss, assets: Object.fromEntries(assets) }
   }
 
   const slideHtml = (design: Design, slide: Slide) => ('html' in slide ? expandHtml(design, 'canvas', slide.html) : layoutHtml(design, 'canvas', slide.layout, slide.slots))
@@ -159,6 +170,6 @@ export function createDesignService(deps: DesignDeps) {
     return { at, pictures: out.pieces.map((p) => ({ mime: PNG, bytes: p.png })), video: out.video, check }
   }
 
-  return { current, required, designOf, assetUrls, documents, drawAll, formats: SOCIAL_FORMATS }
+  return { current, required, designOf, assetUrls, view, documents, drawAll, formats: SOCIAL_FORMATS }
 }
 export type DesignService = ReturnType<typeof createDesignService>

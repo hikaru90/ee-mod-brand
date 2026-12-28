@@ -55,6 +55,7 @@
     api,
     onSaved,
     onDeleted,
+    onDesign,
     pdfPages,
   }: {
     post: SocialPost
@@ -63,6 +64,8 @@
     api: SocialApi
     onSaved: (post: SocialPost) => void
     onDeleted: (postId: string) => void
+    /** Changes the design of a post made from the design system. */
+    onDesign?: () => void
     /** Draws a PDF post's pages as slides (the library passes pdf.js; tests a fake). */
     pdfPages: PdfPages
   } = $props()
@@ -318,7 +321,10 @@
         preload="metadata"
       ></video>
     {:else}
-      <SocialMediaViewer media={post.media} title={post.title} {pdfPages} />
+      <!-- Drawn anew, a post has other pictures: the viewer starts over. -->
+      {#key post.media.map((f) => f.id).join()}
+        <SocialMediaViewer media={post.media} title={post.title} {pdfPages} />
+      {/key}
     {/if}
     {#if isVideo}
       <Button
@@ -330,7 +336,20 @@
     {/if}
   </div>
 
-  {#if !isGraphic}
+  {#if post.design}
+    <!-- Made from the design system: its texts are changed there and it is drawn anew, never file by file. -->
+    <div class="flex flex-col items-start gap-3 rounded-xl bg-muted p-4" data-testid="social-design">
+      <Text as="p">{post.design.problems.length === 0 ? m.brand_social_design_ok() : m.brand_social_design_problems()}</Text>
+      {#if post.design.problems.length > 0}
+        <ul class="flex flex-col gap-1">
+          {#each post.design.problems as problem, i (i)}
+            <li><Text as="p" size="small">{post.design.slides.length > 1 ? `${problem.slide}: ` : ''}{problem.text}</Text></li>
+          {/each}
+        </ul>
+      {/if}
+      {#if onDesign}<Button variant="outline" onclick={onDesign}>{m.brand_social_design_change()}</Button>{/if}
+    </div>
+  {:else if !isGraphic}
     <div class="flex flex-col gap-2" data-testid="social-files">
       <span class="text-sm font-medium" id="social-files-label">{m.brand_social_files()}</span>
       <ul class="flex flex-col gap-2" aria-labelledby="social-files-label">
