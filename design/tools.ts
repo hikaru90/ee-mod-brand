@@ -12,7 +12,7 @@ import { defaultBrandStore, type BrandStore, type BrandVisualSet } from '../stor
 import { assetAddSchema, assetUrl, defaultDesignAssetStore, readAsset, type DesignAssetStore } from './assets'
 import { PLAIN_TOKENS } from './base'
 import { assetsIn } from './document'
-import { assertDrawable } from './expand'
+import { assertDrawable, emailSection, emailStart } from './expand'
 import type { Current, DesignService } from './service'
 import { slideSchema } from './slides'
 import {
@@ -71,6 +71,7 @@ const saveInput = z
   })
   .strict()
 const assetIdInput = z.object({ assetId: z.string().uuid() }).strict()
+const assetNameInput = z.object({ name: designIdSchema }).strict()
 const postInput = z
   .object({
     postId: z.string().uuid().optional(),
@@ -149,7 +150,7 @@ export function createBrandDesignTools(deps: BrandDesignToolDeps = {}): ToolDesc
     {
       name: 'brand.design_get',
       module: 'brand',
-      summary: `The company's design system: call this first whenever you design or write anything the company sends out (a social media post, a story, a carousel, an email, a flyer), then keep to it. for: post (default) | email | print. Returns in one answer how to use it (\`how\`), the colours with their one job each, text sizes, parts and layouts (HTML with {{slots}}), the CSS they are drawn with, what the company always and never does (\`rules\`), its voice (\`voice\`: the brand guideline as Markdown), fonts, pictures and example posts. Posts: ${FORMATS}. setId reads a draft or an earlier version instead of the one in use.`,
+      summary: `The company's design system: call this first whenever you design or write anything the company sends out (a social media post, a story, a carousel, an email, a flyer), then keep to it. for: post (default) | email | print. Returns in one answer how to use it (\`how\`), the colours with their one job each, text sizes, for posts the parts and layouts (HTML with {{slots}}) and the CSS they are drawn with, for emails the email studio's sections and what a new email starts with, what the company always and never does (\`rules\`), its voice (\`voice\`: the brand guideline as Markdown), fonts, pictures and example posts. Posts: ${FORMATS}. setId reads a draft or an earlier version instead of the one in use.`,
       auditClass: 'read',
       inputSchema: getInput,
       permission: open,
@@ -175,9 +176,16 @@ export function createBrandDesignTools(deps: BrandDesignToolDeps = {}): ToolDesc
             colors: d.colors,
             type: d.type,
             fonts: { headlines: fontOf('--font-display') ?? fontOf('--font-sans'), text: fontOf('--font-sans'), mono: fontOf('--font-mono') },
-            ...(i.for === 'print' ? {} : { parts: d.parts.filter(inChannel), layouts: d.layouts.filter(inChannel) }),
-            ...(i.for === 'post' ? { css: d.css } : {}),
-            ...(i.for === 'email' ? { email: d.email, tokens: at.set.cssVars } : {}),
+            ...(i.for === 'post' ? { parts: d.parts.filter(inChannel), layouts: d.layouts.filter(inChannel), css: d.css } : {}),
+            // The email studio's shape: finished sections, and which of them a new email starts with.
+            ...(i.for === 'email'
+              ? {
+                  email: d.email,
+                  tokens: at.set.cssVars,
+                  sections: d.parts.filter(inChannel).map((p) => ({ id: p.id, name: p.name, use: p.use, html: emailSection(d, p) })),
+                  emails: d.layouts.filter(inChannel).map((l) => ({ id: l.id, name: l.name, use: l.use, sections: emailStart(d, l) })),
+                }
+              : {}),
             rules: {
               always: d.rules.filter((r) => r.kind === 'do' && inChannel(r)).map((r) => ({ id: r.id, text: r.text, about: r.about })),
               never: d.rules.filter((r) => r.kind === 'dont' && inChannel(r)).map((r) => ({ id: r.id, text: r.text, about: r.about })),
@@ -313,6 +321,21 @@ export function createBrandDesignTools(deps: BrandDesignToolDeps = {}): ToolDesc
       inputSchema: z.object({}).strict(),
       permission: open,
       handler: async () => ({ assets: (await assets().list()).map((a) => ({ ...a, url: assetUrl(a.id) })) }),
+    },
+    {
+      name: 'brand.design_asset_get',
+      module: 'brand',
+      summary: `One logo or picture of the design system by its name, to look at or to use elsewhere (an email, a document): the picture itself. ${COMPANY_LOGO} is the logo from the company settings.`,
+      auditClass: 'read',
+      inputSchema: assetNameInput,
+      permission: open,
+      handler: (_ctx, input) =>
+        refusing(async () => {
+          const { name } = assetNameInput.parse(input)
+          const picture = await (await service()).picture(name)
+          if (!picture) throw refuse('invalid_input', said('brand_ds_asset_gone'))
+          return { name, image: { mime: picture.mime, dataB64: Buffer.from(picture.bytes).toString('base64') } }
+        }),
     },
     {
       name: 'brand.design_asset_add',

@@ -97,6 +97,13 @@ export function createDesignService(deps: DesignDeps) {
     return (name) => urls.get(name) ?? null
   }
 
+  /** One named logo or picture with its bytes; null when there is none. */
+  async function picture(name: string): Promise<{ mime: string; bytes: Uint8Array } | null> {
+    if (name === COMPANY_LOGO) return deps.logo()
+    const asset = (await deps.assets.list()).find((a) => a.kind !== 'font' && a.name === name)
+    return asset ? deps.assets.file(asset.id) : null
+  }
+
   /** What a page needs to draw it itself: nothing but data and addresses on this box. */
   async function view(at: Current): Promise<DesignView> {
     const [fontCss, assets] = await Promise.all([deps.fontCss(designFamilies(at.set), 'linked'), assetMap('linked')])
@@ -170,6 +177,6 @@ export function createDesignService(deps: DesignDeps) {
     return { at, pictures: out.pieces.map((p) => ({ mime: PNG, bytes: p.png })), video: out.video, check }
   }
 
-  return { current, required, designOf, assetUrls, view, documents, drawAll, formats: SOCIAL_FORMATS }
+  return { current, required, designOf, assetUrls, picture, view, documents, drawAll, formats: SOCIAL_FORMATS }
 }
 export type DesignService = ReturnType<typeof createDesignService>

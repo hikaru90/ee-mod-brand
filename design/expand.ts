@@ -68,10 +68,30 @@ export function layoutHtml(design: Design, channel: DesignChannel, layoutId: str
 /** A part on its own, with its sample texts. */
 export const partHtml = (design: Design, part: DesignPart) => marked(expandHtml(design, part.channel, part.html, samplesOf(part)), part.id)
 
+/** An email part as the email studio keeps it: finished section HTML with the part's sample words, no mark of ours in it. */
+const unmarked = (html: string) => html.replace(/ data-ds="[a-z0-9-]+"/g, '')
+export const emailSection = (design: Design, part: DesignPart) => unmarked(expandHtml(design, 'email', part.html, samplesOf(part)))
+
+/** The sections an email layout starts a new email with, top to bottom. It is made of email parts and nothing else. */
+export function emailStart(design: Design, layout: DesignLayout): { part: string; name: string; html: string }[] {
+  const values = samplesOf(layout)
+  const out: { part: string; name: string; html: string }[] = []
+  const rest = layout.html.replace(TAG, (tag, isPart: string | undefined, id: string) => {
+    if (!isPart) return tag
+    out.push({ part: id, name: partOf(design, 'email', id).name, html: unmarked(expandHtml(design, 'email', tag, values)) })
+    return ''
+  })
+  if (rest.trim() !== '' || out.length === 0) throw new DesignError('invalid', said('brand_ds_email_parts_only', { layout: layout.name }))
+  return out
+}
+
 /** Everything in the design system can be put together (each part and layout with its samples); throws the first problem. */
 export function assertDrawable(design: Design): void {
   for (const part of design.parts) partHtml(design, part)
-  for (const layout of design.layouts) layoutHtml(design, layout.channel, layout.id, samplesOf(layout))
+  for (const layout of design.layouts) {
+    layoutHtml(design, layout.channel, layout.id, samplesOf(layout))
+    if (layout.channel === 'email') emailStart(design, layout)
+  }
   for (const rule of design.rules) if (rule.example) expandHtml(design, 'canvas', rule.example)
   for (const color of design.colors)
     for (const id of color.only ?? []) if (!design.parts.some((p) => p.id === id)) throw new DesignError('invalid', said('brand_ds_color_only_unknown', { color: color.name, id }))

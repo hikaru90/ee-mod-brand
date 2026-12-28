@@ -61,6 +61,7 @@ export const BRAND_TOOL_NAMES = [
   'brand.design_draft',
   'brand.design_save',
   'brand.design_asset_list',
+  'brand.design_asset_get',
   'brand.design_asset_add',
   'brand.design_asset_remove',
   'brand.social_post_design',

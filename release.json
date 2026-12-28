@@ -1,7 +1,7 @@
 {
   "id": "brand",
   "version": "1.8.0",
-  "coreApi": "^1.22.0",
+  "coreApi": "^1.26.0",
   "mounts": [
     {
       "prefix": "/brand",
