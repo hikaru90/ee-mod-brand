@@ -1,5 +1,6 @@
 import { carry, englishOf, type Said } from '../said'
 import { z } from 'zod'
+import { slideSchema } from '../design/slides'
 
 /**
  * Brand › Social (Contribute 6ff283ef): a library of social media posts in the
@@ -106,6 +107,19 @@ export const socialGraphicSchema = z
   .strict()
 export type SocialGraphic = z.infer<typeof socialGraphicSchema>
 
+/** What a designed post is made from (Brand › Design system): its files are the rendering of this. */
+export const socialDesignSchema = z
+  .object({
+    format: socialFormatSchema,
+    slides: z.array(slideSchema).min(1).max(SOCIAL_MAX_IMAGES),
+    /** One moving picture (an MP4) instead of a still one. */
+    motion: z.boolean().default(false),
+    /** What the last check found; an assistant can't mark the post ready while something breaks a rule. */
+    problems: z.array(z.object({ slide: z.number().int(), rule: z.string(), text: z.string() }).strict()).default([]),
+  })
+  .strict()
+export type SocialDesign = z.infer<typeof socialDesignSchema>
+
 const networksSchema = z
   .array(socialNetworkSchema)
   .min(1, 'pick at least one network')
@@ -191,6 +205,8 @@ export type SocialPost = {
   /** Graphic posts: the aspect ratio they are drawn at. Uploads: null (the files keep their own size). */
   format: SocialFormatId | null
   graphic: SocialGraphic | null
+  /** Set when the post was made from the design system; its files are then drawn from this. */
+  design: SocialDesign | null
   networks: SocialNetwork[]
   captions: SocialCaptions
   status: SocialPostStatus

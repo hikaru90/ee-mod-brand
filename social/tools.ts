@@ -1,6 +1,6 @@
 import { withPdfType, type SocialMediaService } from './media'
 import { z } from 'zod'
-import { actsAsMember, type ToolContext, type ToolDescriptor } from 'eigen-sdk/official'
+import { actsAsMember, isDirectHuman, type ToolContext, type ToolDescriptor } from 'eigen-sdk/official'
 import { defaultBrandStore } from '../store'
 import { liveCaptionChat, suggestCaptions, type CaptionChat, type VoiceSource } from './captions'
 import { defaultSocialPostStore, type SocialPostStore } from './store'
@@ -165,7 +165,15 @@ export function createBrandSocialTools(deps: BrandSocialToolDeps = {}): ToolDesc
       activity: (_input: unknown, output?: SocialPost) => (output ? `Updated the social post “${output.title}”` : 'Updated a social post'),
       inputSchema: updatePostInputSchema,
       permission,
-      handler: async (_ctx, input) => withHref(await posts().update(updatePostInputSchema.parse(input))),
+      handler: async (ctx, input) => {
+        const patch = updatePostInputSchema.parse(input)
+        // A designed post that breaks a rule stays a draft for an assistant; a person has the last word.
+        if (patch.status !== undefined && patch.status !== 'draft' && !isDirectHuman(ctx.principal)) {
+          const problems = (await posts().get(patch.postId))?.design?.problems ?? []
+          if (problems.length) throw new SocialPostError('invalid', said('brand_ds_not_ready', { problems: problems.map((p) => p.text).join(' ') }))
+        }
+        return withHref(await posts().update(patch))
+      },
     },
     {
       name: 'brand.social_post_upload',

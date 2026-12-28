@@ -1,0 +1,95 @@
+import type { Browser } from 'playwright'
+import { said } from '../said'
+import { mp4 } from './mp4'
+import { openPiece, type RenderSize } from './render'
+import { DesignError } from './types'
+
+/**
+ * A moving piece as an MP4: its movement is stepped frame by frame in the headless browser, and the same
+ * browser encodes the frames as H.264, which every network takes. A server whose browser has no H.264 (the
+ * arm64 build) says so; there is no second format the networks would refuse anyway.
+ */
+
+const FPS = 30
+const CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.640032', 'avc1.42e028']
+const BITRATE = 8_000_000
+
+export async function videoPiece(html: string, size: RenderSize, seconds: number, browser: Browser): Promise<Uint8Array> {
+  const [{ page }, { page: encoder }] = await Promise.all([openPiece(browser, html, size), openPiece(browser, '<!doctype html><title>encoder</title>', { width: 64, height: 64 })])
+  try {
+    const codec = await encoder.evaluate(
+      async ({ codecs, width, height, bitrate, fps }) => {
+        for (const codec of codecs) {
+          const config = { codec, width, height, bitrate, framerate: fps, avc: { format: 'avc' as const } }
+          if (typeof VideoEncoder !== 'undefined' && (await VideoEncoder.isConfigSupported(config).catch(() => null))?.supported) return codec
+        }
+        return null
+      },
+      { codecs: CODECS, ...size, bitrate: BITRATE, fps: FPS },
+    )
+    if (!codec) throw new DesignError('unavailable', said('brand_ds_no_video'))
+    const moving = await page.evaluate(() => {
+      const all = document.getAnimations()
+      for (const a of all) a.pause()
+      return all.length
+    })
+    if (moving === 0) throw new DesignError('invalid', said('brand_ds_nothing_moves'))
+
+    await encoder.evaluate(
+      ({ codec, width, height, bitrate, fps }) => {
+        const state = { chunks: [] as { data: string; key: boolean }[], avcC: '', error: '' }
+        const b64 = (bytes: Uint8Array) => {
+          let s = ''
+          for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+          return btoa(s)
+        }
+        const enc = new VideoEncoder({
+          output: (chunk, meta) => {
+            const bytes = new Uint8Array(chunk.byteLength)
+            chunk.copyTo(bytes)
+            state.chunks.push({ data: b64(bytes), key: chunk.type === 'key' })
+            const d = meta?.decoderConfig?.description
+            if (d && !state.avcC) state.avcC = b64(new Uint8Array(d instanceof ArrayBuffer ? d : (d as ArrayBufferView).buffer))
+          },
+          error: (e) => {
+            state.error = e.message
+          },
+        })
+        enc.configure({ codec, width, height, bitrate, framerate: fps, avc: { format: 'avc' }, latencyMode: 'quality' })
+        ;(window as unknown as { film: unknown }).film = { enc, state }
+      },
+      { codec, ...size, bitrate: BITRATE, fps: FPS },
+    )
+
+    const count = Math.round(seconds * FPS)
+    for (let i = 0; i < count; i++) {
+      await page.evaluate((ms) => {
+        for (const a of document.getAnimations()) a.currentTime = ms
+      }, (i * 1000) / FPS)
+      const shot = await page.screenshot({ type: 'jpeg', quality: 95, clip: { x: 0, y: 0, ...size } })
+      await encoder.evaluate(
+        async ({ data, i, fps }) => {
+          const { enc, state } = (window as unknown as { film: { enc: VideoEncoder; state: { error: string } } }).film
+          if (state.error) throw new Error(state.error)
+          const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
+          const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }))
+          const frame = new VideoFrame(bitmap, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) })
+          enc.encode(frame, { keyFrame: i % (fps * 2) === 0 })
+          frame.close()
+          bitmap.close()
+        },
+        { data: shot.toString('base64'), i, fps: FPS },
+      )
+    }
+    const film = await encoder.evaluate(async () => {
+      const { enc, state } = (window as unknown as { film: { enc: VideoEncoder; state: { chunks: { data: string; key: boolean }[]; avcC: string; error: string } } }).film
+      await enc.flush()
+      if (state.error) throw new Error(state.error)
+      return state
+    })
+    const bytes = (b64: string) => new Uint8Array(Buffer.from(b64, 'base64'))
+    return mp4({ ...size, fps: FPS, avcC: bytes(film.avcC), frames: film.chunks.map((c) => ({ data: bytes(c.data), key: c.key })) })
+  } finally {
+    await Promise.all([page.close(), encoder.close()])
+  }
+}

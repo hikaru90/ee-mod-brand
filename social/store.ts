@@ -5,6 +5,7 @@ import { brandSocialMedia, brandSocialPosts } from '../schema'
 import {
   createGraphicPostInputSchema,
   compareSocialPosts,
+  socialDesignSchema,
   SocialPostError,
   updatePostInputSchema,
   uploadPostFieldsSchema,
@@ -12,6 +13,7 @@ import {
   type MediaSlot,
   type SocialActor,
   type SocialCaptions,
+  type SocialDesign,
   type SocialMedia,
   type SocialNetwork,
   type SocialPost,
@@ -47,6 +49,8 @@ export type SocialPostStore = {
    * and the media rows it no longer has (the caller frees unreferenced bytes).
    */
   setMedia(postId: string, slots: readonly MediaSlot[]): Promise<{ post: SocialPost; dropped: SocialMedia[] }>
+  /** What an uploaded post's files were drawn from; null once someone changes the files by hand. */
+  setDesign(postId: string, design: SocialDesign | null): Promise<SocialPost>
   /** Whether any post still uses these bytes (blobs are content-addressed and shared). */
   blobInUse(sha256: string): Promise<boolean>
 }
@@ -138,6 +142,7 @@ export class InMemorySocialPostStore implements SocialPostStore {
       source: 'graphic',
       format: parsed.format,
       graphic: parsed.graphic,
+      design: null,
       networks: parsed.networks,
       captions: parsed.captions,
       status: parsed.status,
@@ -162,6 +167,7 @@ export class InMemorySocialPostStore implements SocialPostStore {
       source: 'upload',
       format: null,
       graphic: null,
+      design: null,
       networks: parsed.networks,
       captions: parsed.captions,
       status: parsed.status,
@@ -213,6 +219,13 @@ export class InMemorySocialPostStore implements SocialPostStore {
     return { post: structuredClone(next), dropped }
   }
 
+  async setDesign(postId: string, design: SocialDesign | null): Promise<SocialPost> {
+    const post = this.posts.get(postId) ?? notFound(postId)
+    const next = { ...post, design, updatedAt: this.now() }
+    this.posts.set(postId, next)
+    return structuredClone(next)
+  }
+
   async blobInUse(sha256: string): Promise<boolean> {
     return [...this.posts.values()].some((p) => p.media.some((m) => m.sha256 === sha256))
   }
@@ -232,6 +245,7 @@ function toPost(row: PostRow, media: MediaRow[]): SocialPost {
     source: row.source,
     format: row.format,
     graphic: row.graphic,
+    design: row.design ? socialDesignSchema.parse(row.design) : null,
     networks: row.networks as SocialNetwork[],
     captions: row.captions as SocialCaptions,
     status: row.status,
@@ -394,6 +408,12 @@ export class DbSocialPostStore implements SocialPostStore {
       await tx.update(brandSocialPosts).set({ updatedAt: new Date() }).where(eq(brandSocialPosts.id, postId))
     })
     return { post: (await this.get(postId)) ?? notFound(postId), dropped }
+  }
+
+  async setDesign(postId: string, design: SocialDesign | null): Promise<SocialPost> {
+    const database = await resolveDb(this.db)
+    await database.update(brandSocialPosts).set({ design, updatedAt: new Date() }).where(eq(brandSocialPosts.id, postId))
+    return (await this.get(postId)) ?? notFound(postId)
   }
 
   async blobInUse(sha256: string): Promise<boolean> {

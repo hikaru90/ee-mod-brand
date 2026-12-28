@@ -7,6 +7,7 @@ import {
   SocialPostError,
   type MediaSlot,
   type SocialActor,
+  type SocialDesign,
   type SocialMedia,
   type SocialPost,
   type UploadPostFields,
@@ -95,6 +96,8 @@ export type SocialMediaService = {
   replaceMedia(postId: string, mediaId: string, file: UploadFile): Promise<SocialPost>
   removeMedia(postId: string, mediaId: string): Promise<SocialPost>
   reorderMedia(postId: string, mediaIds: readonly string[]): Promise<SocialPost>
+  /** A post drawn from the design system: all its files at once, and what they were drawn from. */
+  designPost(target: { postId: string } | { actor: SocialActor; fields: UploadPostFields }, design: SocialDesign, files: readonly UploadFile[]): Promise<SocialPost>
 }
 
 export function createSocialMediaService(deps: { posts: SocialPostStore; blobs: SocialBlobStore; maxUploadBytes: number }): SocialMediaService {
@@ -117,9 +120,13 @@ export function createSocialMediaService(deps: { posts: SocialPostStore; blobs: 
     }
     return out
   }
-  /** Applies the new set; bytes taken off the post go only when nothing else uses them (they are content-addressed and shared). */
-  async function apply(postId: string, slots: readonly MediaSlot[]): Promise<SocialPost> {
-    const { post, dropped } = await deps.posts.setMedia(postId, slots)
+  /**
+   * Applies the new set; bytes taken off the post go only when nothing else uses them (they are
+   * content-addressed and shared). Files changed by hand are no longer what a design drew: it is let go of.
+   */
+  async function apply(postId: string, slots: readonly MediaSlot[], design: SocialDesign | null = null): Promise<SocialPost> {
+    const { post: before, dropped } = await deps.posts.setMedia(postId, slots)
+    const post = before.design || design ? await deps.posts.setDesign(postId, design) : before
     for (const sha of new Set(dropped.map((m) => m.sha256))) {
       if (!(await deps.posts.blobInUse(sha))) await deps.blobs.remove(sha)
     }
@@ -159,6 +166,15 @@ export function createSocialMediaService(deps: { posts: SocialPostStore; blobs: 
         throw new SocialPostError('invalid', said('brand_social_reorder_all'))
       }
       return apply(postId, mediaIds.map((id) => ({ keep: id })))
+    },
+    async designPost(target, design, files) {
+      validateUploadFiles(files, deps.maxUploadBytes)
+      if ('postId' in target) {
+        await current(target.postId)
+        return apply(target.postId, await store(files), design)
+      }
+      const post = await this.uploadPost(target.actor, target.fields, files)
+      return deps.posts.setDesign(post.id, design)
     },
     async uploadPost(actor, fields, files) {
       validateUploadFiles(files, deps.maxUploadBytes)

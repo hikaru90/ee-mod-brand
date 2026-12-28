@@ -294,6 +294,8 @@ export const brandVisualSets = pgTable('brand_visual_sets', {
   darkCssVars: jsonb('dark_css_vars').$type<Record<string, string>>(),
   /** Owner-pinned resolved values (phase-2d M6, V3): pins beat re-expansion. */
   pins: jsonb('pins').$type<Record<string, string>>().default({}).notNull(),
+  /** The design system of this style (design/types.ts); null = derived from its colours and fonts (design/base.ts). */
+  design: jsonb('design').$type<Record<string, unknown>>(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
 })
@@ -323,6 +325,8 @@ export const brandSocialPosts = pgTable(
     plannedFor: date('planned_for', { mode: 'string' }),
     /** Reddit posts: the subreddit, without r/ (module migration 0001_social_reddit). */
     subreddit: text('subreddit'),
+    /** What a designed post was made from (social/types.ts SocialDesign); its files are the rendering. */
+    design: jsonb('design').$type<Record<string, unknown>>(),
     createdBy: text('created_by').notNull(),
     createdByKind: text('created_by_kind', { enum: ['user', 'agent'] }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
@@ -397,6 +401,21 @@ export const brandGuideDecisions = pgTable(
 /** The guideline's pictures, made small in the browser before they are sent. */
 export const brandGuidePictures = pgTable('brand_guide_pictures', {
   id: uuid('id').primaryKey().defaultRandom(),
+  mime: text('mime').notNull(),
+  bytes: bytea('bytes').notNull(),
+  createdBy: text('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+/** Fonts, logos and pictures the design system's parts use (Brand › Design system); company-level, like the guideline's pictures. */
+export const brandDesignAssets = pgTable('brand_design_assets', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kind: text('kind', { enum: ['font', 'logo', 'image'] }).notNull(),
+  /** A font's family, or the name a part refers to a picture by (`asset:<name>`). */
+  name: text('name').notNull(),
+  /** Fonts: a CSS font-weight (one, or a range like "100 900"). */
+  weight: text('weight'),
+  style: text('style'),
   mime: text('mime').notNull(),
   bytes: bytea('bytes').notNull(),
   createdBy: text('created_by').notNull(),

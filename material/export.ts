@@ -1,6 +1,4 @@
 import type { BrandStore } from '../store'
-import { brandFontsOf } from 'eigen-sdk/official/brand-theme'
-import { brandContext } from '../context'
 import { materialDocument, materialFontFamilies, type MaterialLogo } from './document'
 import { exportOf, formatById, type MaterialFormat } from './formats'
 import { renderMaterial, type RenderDeps, type RenderedMaterial } from './render'
@@ -27,8 +25,8 @@ export type MaterialExportDeps = {
 }
 
 async function liveFontCss(families: string[]): Promise<string> {
-  // The core's font cache, through the module host (ctx.brandFonts).
-  return brandFontsOf(brandContext()).inlineFontFaceCss(families)
+  // The company's own font files, else the core's font cache (ctx.brandFonts).
+  return (await import('../server/style-fonts')).styleFontCss(families, 'inline')
 }
 
 export type MaterialExport = {

@@ -11,7 +11,8 @@ import type { BrandStore, BrandVisualSet } from '../store'
  * brand.visual_set_activate.
  */
 
-const adaptInput = z.object({})
+/** setId: an earlier version to go back to (a retired style); without it, the style in use. */
+const adaptInput = z.object({ setId: z.string().uuid().optional() })
 const useInput = z.object({ setId: z.string().uuid() })
 
 function requireHumanClick(ctx: ToolContext): void {
@@ -30,7 +31,7 @@ export function createBrandStyleTools(store: BrandStore): ToolDescriptor[] {
       name: 'brand.style_adapt',
       module: 'brand',
       summary:
-        "Copy the company's current brand style into a new draft to change it (brand.visual_set_update); the current style stays in use until the draft is used. Owner's or admin's own click; agents are refused.",
+        "Copy the company's current brand style with its design system into a new draft to change it (brand.visual_set_update, brand.design_save); the current style stays in use until the draft is used. setId copies an earlier version instead, to use it again. Owner's or admin's own click; agents are refused.",
       auditClass: 'mutate',
       activity: (_input: unknown, output?: BrandVisualSet) =>
         output ? `Started adapting the brand style “${output.name}”` : 'Started adapting the brand style',
@@ -38,8 +39,8 @@ export function createBrandStyleTools(store: BrandStore): ToolDescriptor[] {
       permission,
       handler: async (ctx, input) => {
         requireHumanClick(ctx)
-        adaptInput.parse(input)
-        const current = await store.findActiveVisualSet()
+        const { setId } = adaptInput.parse(input)
+        const current = setId === undefined ? await store.findActiveVisualSet() : await store.getVisualSet(setId)
         if (!current) throw saying((text) => toolError('invalid_input', text), said('brand_style_none'))
         const draft = await store.createVisualSet({
           name: current.name,
@@ -49,6 +50,7 @@ export function createBrandStyleTools(store: BrandStore): ToolDescriptor[] {
           cssVars: current.cssVars,
           ...(current.darkCssVars === null ? {} : { darkCssVars: current.darkCssVars }),
           seeds: current.seeds,
+          design: current.design,
         })
         // A hand-set value stays hand-set in the copy: a later change of the basics keeps it.
         if (Object.keys(current.pins).length === 0) return draft

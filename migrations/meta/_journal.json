@@ -8,6 +8,13 @@
       "when": 1797400000001,
       "tag": "0001_social_reddit",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798400000002,
+      "tag": "0002_design_system",
+      "breakpoints": true
     }
   ]
 }

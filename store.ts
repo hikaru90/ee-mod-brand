@@ -11,6 +11,7 @@ import {
   brandVoiceExamples,
   type BrandGuidelineSetContext,
 } from './schema'
+import { designSchema, type Design } from './design/types'
 import { brandSeedsSchema, type BrandSeeds } from './style-format/seeds'
 
 /**
@@ -149,9 +150,11 @@ export const createVisualSetInputSchema = z.object({
   cssVars: nonEmptyVars('cssVars must not be empty — a visual set without resolved tokens is meaningless (V3)'),
   darkCssVars: z.record(z.string(), z.string()).optional(),
   seeds: brandSeedsSchema.nullable().optional(),
+  /** The design system it brings (Brand › Design system); absent = derived from its colours and fonts. */
+  design: designSchema.nullable().optional(),
 }).superRefine((input, ctx) => {
-  // A visual set records where it came from: corpus picks (wizard/extract) or a picker node.
-  if (input.pickedItemIds.length === 0 && input.pickerNodeId === undefined) {
+  // A visual set records where it came from: corpus picks (wizard/extract), a picker node, or its own design system.
+  if (input.pickedItemIds.length === 0 && input.pickerNodeId === undefined && !input.design) {
     ctx.addIssue({
       code: 'custom',
       path: ['pickedItemIds'],
@@ -169,6 +172,7 @@ export const updateVisualSetInputSchema = z.object({
   seeds: brandSeedsSchema.nullable().optional(),
   /** Owner-pinned resolved values (V3: pins beat re-expansion; 'dark:'-prefixed keys pin dark tokens). */
   pins: z.record(z.string(), z.string()).optional(),
+  design: designSchema.nullable().optional(),
 })
 
 export type BrandVisualSet = {
@@ -183,6 +187,8 @@ export type BrandVisualSet = {
   cssVars: Record<string, string>
   darkCssVars: Record<string, string> | null
   pins: Record<string, string>
+  /** Its design system; null = derived from its colours and fonts (design/base.ts). */
+  design: Design | null
   createdAt: string
   updatedAt: string
 }
@@ -614,6 +620,7 @@ export class InMemoryBrandStore implements BrandStore {
       cssVars: { ...parsed.cssVars },
       darkCssVars: parsed.darkCssVars ? { ...parsed.darkCssVars } : null,
       pins: {},
+      design: parsed.design ?? null,
       createdAt: nowIso(),
       updatedAt: nowIso(),
     }
@@ -663,6 +670,7 @@ export class InMemoryBrandStore implements BrandStore {
       darkCssVars: parsed.darkCssVars === undefined ? current.darkCssVars : parsed.darkCssVars,
       seeds: parsed.seeds === undefined ? current.seeds : parsed.seeds,
       pins: parsed.pins === undefined ? current.pins : parsed.pins,
+      design: parsed.design === undefined ? current.design : parsed.design,
       updatedAt: nowIso(),
     }
     this.visualSets.set(updated.id, updated)
@@ -787,6 +795,7 @@ function toVisualSet(row: VisualSetRow): BrandVisualSet {
     cssVars: row.cssVars,
     darkCssVars: row.darkCssVars ?? null,
     pins: row.pins,
+    design: row.design ? designSchema.parse(row.design) : null,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   }
@@ -1138,6 +1147,7 @@ export class DbBrandStore implements BrandStore {
         cssVars: parsed.cssVars,
         darkCssVars: parsed.darkCssVars ?? null,
         pins: {},
+        design: parsed.design ?? null,
       })
       .returning()
     if (!rows[0]) throw new Error('brand visual set insert returned no row')
@@ -1198,6 +1208,7 @@ export class DbBrandStore implements BrandStore {
         ...(parsed.darkCssVars === undefined ? {} : { darkCssVars: parsed.darkCssVars }),
         ...(parsed.seeds === undefined ? {} : { seeds: parsed.seeds }),
         ...(parsed.pins === undefined ? {} : { pins: parsed.pins }),
+        ...(parsed.design === undefined ? {} : { design: parsed.design }),
         updatedAt: new Date(),
       })
       .where(eq(brandVisualSets.id, parsed.setId))
