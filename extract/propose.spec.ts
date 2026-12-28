@@ -1,7 +1,9 @@
 import { describe, expect, it, vi, type Mock } from 'vitest'
 import { expandSeeds } from '../style-format/expand'
 import { validSeeds } from '../style-format/seeds.spec'
+import { SEED_SHAPE_DESCRIPTION } from '../style-format/seeds'
 import {
+  CandidatesInvalidError,
   proposeCandidates,
   proposeCandidatesFromGuide,
   type ChatCompletionFn,
@@ -249,5 +251,50 @@ describe('reasoning-model responses (wish 8aaccd6b)', () => {
     await expect(
       proposeCandidates({ chatCompletion: chat }, { userId: 'u', digest: 'd', priorRounds: [] }),
     ).rejects.toThrow(/no answer \(finish_reason: content_filter\)/)
+  })
+})
+
+describe('a refused candidate is named (wish 286e604f)', () => {
+  const nullImagery = JSON.stringify({ seeds: { ...validSeeds(), imageryDirection: null } })
+
+  it('tells the model the very schema its answer is checked against, for a site and for a guide', async () => {
+    const chat = mockChat(() => validSeedsResponse())
+    await proposeCandidates({ chatCompletion: chat }, { userId: 'u', digest: 'd', priorRounds: [] })
+    await proposeCandidatesFromGuide(
+      { chatCompletion: chat },
+      { userId: 'u', guide: { filename: 'g.png', mime: 'image/png', base64: 'iVBORw0KGgo=' }, priorRounds: [] },
+    )
+    expect(chat).toHaveBeenCalledTimes(6)
+    for (const [input] of chat.mock.calls) {
+      expect(input.messages[0].content).toContain(JSON.stringify(SEED_SHAPE_DESCRIPTION))
+    }
+  })
+
+  it('logs one bad candidate with its field and keeps the others', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    try {
+      const chat = mockChat((t) => (t === 0.7 ? nullImagery : validSeedsResponse()))
+      const candidates = await proposeCandidates({ chatCompletion: chat }, { userId: 'u', digest: 'd', priorRounds: [] })
+      expect(candidates.map((c) => 'error' in c)).toEqual([false, true, false])
+      expect('error' in candidates[1] && candidates[1].error).toMatch(/^seeds\.imageryDirection: [^{[]+$/)
+      expect(warn).toHaveBeenCalledTimes(1)
+      expect(warn).toHaveBeenCalledWith('[brand.extract_propose] candidate invalid', {
+        task: 'branding.extract',
+        label: 'Type-led',
+        error: expect.stringContaining('seeds.imageryDirection: '),
+      })
+    } finally {
+      warn.mockRestore()
+    }
+  })
+
+  it('fails with a typed error whose cause names the field of every candidate', async () => {
+    const err = await proposeCandidates(
+      { chatCompletion: mockChat(() => nullImagery) },
+      { userId: 'u', digest: 'd', priorRounds: [] },
+    ).catch((e: unknown) => e)
+    expect(err).toBeInstanceOf(CandidatesInvalidError)
+    const cause = ((err as Error).cause as Error).message
+    for (const label of ['Color-led', 'Type-led', 'Structure-led']) expect(cause).toContain(`${label}: seeds.imageryDirection: `)
   })
 })

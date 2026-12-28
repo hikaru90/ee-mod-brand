@@ -26,6 +26,7 @@ export const brandServerMessages = defineMessages('brand', {
       "Capturing a website needs a browser on the server, and this install doesn't have one. Upload your brand guide instead.",
     brand_capture_navigation:
       "We couldn't open {url}: the site didn't finish loading within {seconds} seconds. Check that it opens in a browser and try again, or upload your brand guide instead.",
+    brand_extract_all_invalid: 'The AI’s three suggestions couldn’t be used, so there is nothing to choose from yet. Try again.',
     brand_upload_form: 'Send the brand guide as a multipart form with a “file” field.',
     brand_upload_choose: 'Choose a brand guide file: a PDF, PNG, JPEG or WebP.',
     brand_upload_no_name: 'The brand guide needs a file name.',
@@ -92,6 +93,8 @@ export const brandServerMessages = defineMessages('brand', {
     brand_material_no_token: 'The active style has no {token} token, which brand material is drawn with.',
     brand_material_no_style: 'There is no brand style yet: get one under Brand › Style first.',
     brand_material_no_browser: 'Exporting brand material needs a browser on the server, and this install doesn’t have one.',
+    brand_persona_missing: 'This persona no longer exists.',
+    brand_persona_ai_unreadable: 'The AI’s draft couldn’t be read ({tries} tries). Try again.',
     brand_material_font_failed: 'The style’s font {fonts} could not be loaded for the export. Try again in a moment.',
     brand_ds_no_part: 'There is no part “{id}” in the design system. It has: {known}.',
     brand_ds_no_layout: 'There is no layout “{id}” in the design system. It has: {known}.',
@@ -196,6 +199,7 @@ export const brandServerMessages = defineMessages('brand', {
       'Um eine Website zu erfassen, braucht der Server einen Browser, und diese Installation hat keinen. Lade stattdessen dein Markenhandbuch hoch.',
     brand_capture_navigation:
       '{url} ließ sich nicht öffnen: Die Seite war nach {seconds} Sekunden noch nicht geladen. Prüfe, ob sie sich im Browser öffnet, und versuche es noch einmal – oder lade stattdessen dein Markenhandbuch hoch.',
+    brand_extract_all_invalid: 'Die drei Vorschläge der KI waren nicht brauchbar, daher gibt es noch nichts zur Auswahl. Versuch es noch einmal.',
     brand_upload_form: 'Schicke das Markenhandbuch als Multipart-Formular mit einem Feld „file“.',
     brand_upload_choose: 'Wähle eine Datei mit dem Markenhandbuch: PDF, PNG, JPEG oder WebP.',
     brand_upload_no_name: 'Das Markenhandbuch braucht einen Dateinamen.',
@@ -262,6 +266,8 @@ export const brandServerMessages = defineMessages('brand', {
     brand_material_no_token: 'Der aktive Stil hat kein Token {token}, mit dem Markenmaterial gezeichnet wird.',
     brand_material_no_style: 'Es gibt noch keinen Markenstil: Hol dir zuerst einen unter Marke › Stil.',
     brand_material_no_browser: 'Für den Export von Markenmaterial braucht der Server einen Browser, und diese Installation hat keinen.',
+    brand_persona_missing: 'Diese Persona gibt es nicht mehr.',
+    brand_persona_ai_unreadable: 'Der Entwurf der KI war nicht lesbar ({tries} Versuche). Versuch es noch einmal.',
     brand_material_font_failed: 'Die Schrift {fonts} des Stils ließ sich für den Export nicht laden. Versuche es gleich noch einmal.',
     brand_ds_no_part: 'Im Designsystem gibt es kein Bauteil „{id}“. Es hat: {known}.',
     brand_ds_no_layout: 'Im Designsystem gibt es kein Layout „{id}“. Es hat: {known}.',

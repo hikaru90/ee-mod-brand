@@ -255,6 +255,12 @@
         </section>
       {/if}
 
+      {#if candidates.length === 0 && !judged && !busy}
+        <Button variant="outline" class="self-start" onclick={() => void retryPropose()}>
+          {m.brand_extract_propose_now()}
+        </Button>
+      {/if}
+
       {#if roundJudged && !judged}
         <section class="flex flex-col gap-2">
           <p class="text-sm">{m.brand_extract_round_rejected({ round: String(currentRound) })}</p>

@@ -12,8 +12,15 @@
     {
       "idx": 1,
       "version": "7",
-      "when": 1798400000002,
-      "tag": "0002_design_system",
+      "when": 1798400000001,
+      "tag": "0002_personas",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798400000003,
+      "tag": "0003_design_system",
       "breakpoints": true
     }
   ]

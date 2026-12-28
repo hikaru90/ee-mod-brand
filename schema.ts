@@ -15,6 +15,7 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core'
+import type { PersonaContent } from './personas/types'
 
 const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
   dataType: () => 'bytea',
@@ -420,4 +421,15 @@ export const brandDesignAssets = pgTable('brand_design_assets', {
   bytes: bytea('bytes').notNull(),
   createdBy: text('created_by').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+})
+
+/** Brand › Personas (migration 0002): one invented customer per row, the whole page in `content` (personas/types.ts). */
+export const brandPersonas = pgTable('brand_personas', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  content: jsonb('content').$type<PersonaContent>().notNull(),
+  createdBy: text('created_by').notNull(),
+  updatedBy: text('updated_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
 })
