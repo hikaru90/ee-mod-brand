@@ -76,6 +76,12 @@ describe('createBrandTools', () => {
       'brand.guide_picture_get',
       'brand.guide_review',
       'brand.guide_suggest',
+      'brand.persona_list',
+      'brand.persona_draft',
+      'brand.design_get',
+      'brand.design_render',
+      'brand.design_asset_list',
+      'brand.design_asset_get',
     ]
     const externals = ['brand.extract_start', 'brand.extract_propose']
     for (const descriptor of tools) {
@@ -90,10 +96,24 @@ describe('createBrandTools', () => {
       if (descriptor.name.startsWith('brand.social_') || descriptor.name.startsWith('brand.material_')) {
         // Social posts and material are working content, not guidelines: every member (and the brain as them) makes them.
         expect(descriptor.permission.roles).toEqual(['admin', 'member', 'agent'])
-      } else if (['brand.guide_get', 'brand.guide_picture_get'].includes(descriptor.name)) {
-        // Everyone writes for the company, so everyone reads its guideline.
+      } else if (
+        [
+          'brand.guide_get',
+          'brand.guide_picture_get',
+          'brand.persona_list',
+          'brand.design_get',
+          'brand.design_render',
+          'brand.design_asset_list',
+          'brand.design_asset_get',
+        ].includes(descriptor.name)
+      ) {
+        // Everyone writes for the company, so everyone reads its guideline, personas and design system.
         expect(descriptor.permission.roles).toEqual(['admin', 'member', 'agent'])
-      } else if (['brand.guide_save', 'brand.guide_picture_add'].includes(descriptor.name)) {
+      } else if (
+        ['brand.guide_save', 'brand.guide_picture_add', 'brand.persona_create', 'brand.persona_update', 'brand.persona_delete'].includes(
+          descriptor.name
+        )
+      ) {
         // Drafts may come from the assistant; deciding stays a person's own click (guide/tools.spec.ts).
         expect(descriptor.permission.roles).toEqual(['admin', 'agent'])
       } else if (descriptor.auditClass === 'read') {
