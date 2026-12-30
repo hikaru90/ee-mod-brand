@@ -14,7 +14,7 @@ export type DesignStyle = { cssVars: Record<string, string> }
 export type AssetUrl = (name: string) => string | null
 
 const POLICY = "default-src 'none'; img-src 'self' data:; font-src 'self' data:; style-src 'unsafe-inline'"
-const RESET = `*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html,body{background:transparent;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}img,svg{max-width:100%}`
+export const RESET = `*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html,body{background:transparent;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}img,svg{max-width:100%}`
 const FONT_TOKEN = { display: '--font-display', sans: '--font-sans', mono: '--font-mono' } as const
 
 export function withAssets(text: string, url: AssetUrl): string {
@@ -36,7 +36,7 @@ export function designCss(design: Design, style: DesignStyle): string {
 
 const noClose = (css: string) => css.replace(/<\//g, '<\\/')
 
-function page(input: { css: string; fontCss: string; body: string; lang?: string }): string {
+export function page(input: { css: string; fontCss: string; body: string; lang?: string }): string {
   return `<!doctype html><html lang="${input.lang ?? 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="${POLICY}"><style>${noClose(input.fontCss)}</style><style>${noClose(input.css)}</style></head><body>${input.body}</body></html>`
 }
 
@@ -53,8 +53,8 @@ export type CanvasInput = {
 }
 
 /** One unit is a pixel on a 1080 wide canvas; the flat link format is drawn smaller. */
-const unitOf = (format: SocialFormatId) => (format === 'landscape' ? 0.62 : socialFormat(format).width / 1080)
-const still = '*,*::before,*::after{animation:none!important;transition:none!important}'
+export const unitOf = (format: SocialFormatId) => (format === 'landscape' ? 0.62 : socialFormat(format).width / 1080)
+export const still = '*,*::before,*::after{animation:none!important;transition:none!important}'
 
 export function canvasDocument(input: CanvasInput): string {
   const { width, height } = socialFormat(input.format)

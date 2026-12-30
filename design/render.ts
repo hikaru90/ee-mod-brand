@@ -26,8 +26,14 @@ async function executable(probe?: BrowserProbe): Promise<string> {
   }
 }
 
+/**
+ * The same page must give the same picture. Without these the browser's drawing thread races the screenshot
+ * while something scales, and now and then a few pixels differ from one run to the next.
+ */
+export const SAME_EVERY_TIME = ['--disable-threaded-animation', '--run-all-compositor-stages-before-draw', '--disable-checker-imaging']
+
 export async function withBrowser<T>(run: (browser: Browser) => Promise<T>, probe?: BrowserProbe): Promise<T> {
-  const browser = await chromium.launch({ headless: true, executablePath: await executable(probe) })
+  const browser = await chromium.launch({ headless: true, executablePath: await executable(probe), args: SAME_EVERY_TIME })
   try {
     return await run(browser)
   } finally {

@@ -1,4 +1,4 @@
-import type { Browser } from 'playwright'
+import type { Browser, Page } from 'playwright'
 import { said } from '../said'
 import { mp4 } from './mp4'
 import { openPiece, type RenderSize } from './render'
@@ -14,8 +14,27 @@ const FPS = 30
 const CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.640032', 'avc1.42e028']
 const BITRATE = 8_000_000
 
+export type EncodedFilm = { codec: string; avcC: Uint8Array; frames: { data: Uint8Array; key: boolean }[] }
+
 export async function videoPiece(html: string, size: RenderSize, seconds: number, browser: Browser): Promise<Uint8Array> {
-  const [{ page }, { page: encoder }] = await Promise.all([openPiece(browser, html, size), openPiece(browser, '<!doctype html><title>encoder</title>', { width: 64, height: 64 })])
+  const { page } = await openPiece(browser, html, size)
+  try {
+    const moving = await page.evaluate(() => {
+      const all = document.getAnimations()
+      for (const a of all) a.pause()
+      return all.length
+    })
+    if (moving === 0) throw new DesignError('invalid', said('brand_ds_nothing_moves'))
+    const film = await encodeFrames(page, size, Math.round(seconds * FPS), FPS, browser)
+    return mp4({ ...size, fps: FPS, avcC: film.avcC, frames: film.frames })
+  } finally {
+    await page.close()
+  }
+}
+
+/** Steps every movement of an open page through `count` frames and encodes them. */
+export async function encodeFrames(page: Page, size: RenderSize, count: number, fps: number, browser: Browser): Promise<EncodedFilm> {
+  const { page: encoder } = await openPiece(browser, '<!doctype html><title>encoder</title>', { width: 64, height: 64 })
   try {
     const codec = await encoder.evaluate(
       async ({ codecs, width, height, bitrate, fps }) => {
@@ -25,16 +44,9 @@ export async function videoPiece(html: string, size: RenderSize, seconds: number
         }
         return null
       },
-      { codecs: CODECS, ...size, bitrate: BITRATE, fps: FPS },
+      { codecs: CODECS, ...size, bitrate: BITRATE, fps },
     )
     if (!codec) throw new DesignError('unavailable', said('brand_ds_no_video'))
-    const moving = await page.evaluate(() => {
-      const all = document.getAnimations()
-      for (const a of all) a.pause()
-      return all.length
-    })
-    if (moving === 0) throw new DesignError('invalid', said('brand_ds_nothing_moves'))
-
     await encoder.evaluate(
       ({ codec, width, height, bitrate, fps }) => {
         const state = { chunks: [] as { data: string; key: boolean }[], avcC: '', error: '' }
@@ -58,14 +70,13 @@ export async function videoPiece(html: string, size: RenderSize, seconds: number
         enc.configure({ codec, width, height, bitrate, framerate: fps, avc: { format: 'avc' }, latencyMode: 'quality' })
         ;(window as unknown as { film: unknown }).film = { enc, state }
       },
-      { codec, ...size, bitrate: BITRATE, fps: FPS },
+      { codec, ...size, bitrate: BITRATE, fps },
     )
 
-    const count = Math.round(seconds * FPS)
     for (let i = 0; i < count; i++) {
       await page.evaluate((ms) => {
         for (const a of document.getAnimations()) a.currentTime = ms
-      }, (i * 1000) / FPS)
+      }, (i * 1000) / fps)
       const shot = await page.screenshot({ type: 'jpeg', quality: 95, clip: { x: 0, y: 0, ...size } })
       await encoder.evaluate(
         async ({ data, i, fps }) => {
@@ -78,7 +89,7 @@ export async function videoPiece(html: string, size: RenderSize, seconds: number
           frame.close()
           bitmap.close()
         },
-        { data: shot.toString('base64'), i, fps: FPS },
+        { data: shot.toString('base64'), i, fps },
       )
     }
     const film = await encoder.evaluate(async () => {
@@ -88,8 +99,8 @@ export async function videoPiece(html: string, size: RenderSize, seconds: number
       return state
     })
     const bytes = (b64: string) => new Uint8Array(Buffer.from(b64, 'base64'))
-    return mp4({ ...size, fps: FPS, avcC: bytes(film.avcC), frames: film.chunks.map((c) => ({ data: bytes(c.data), key: c.key })) })
+    return { codec, avcC: bytes(film.avcC), frames: film.chunks.map((c) => ({ data: bytes(c.data), key: c.key })) }
   } finally {
-    await Promise.all([page.close(), encoder.close()])
+    await encoder.close()
   }
 }
