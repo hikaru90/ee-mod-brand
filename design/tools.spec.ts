@@ -79,4 +79,12 @@ describe('brand design tools', () => {
     await expect(run('brand.design_asset_get', { name: 'mark' })).resolves.toEqual({ name: 'mark', image: { mime: 'image/png', dataB64: png } })
     await expect(run('brand.design_asset_get', { name: 'gone' })).rejects.toThrow()
   })
+
+  it('hands out a font file by its id, for a mail to name', async () => {
+    const { run } = await wired()
+    const dataB64 = Buffer.from('wOF2 a font').toString('base64')
+    await run('brand.design_asset_add', { kind: 'font', name: 'Our Serif', weight: '100 900', dataB64 })
+    const { assets } = await run<{ assets: { id: string }[] }>('brand.design_asset_list', {})
+    await expect(run('brand.design_asset_get', { name: assets[0]!.id })).resolves.toEqual({ name: 'Our Serif', font: { weight: '100 900', style: 'normal', mime: 'font/woff2', dataB64 } })
+  })
 })

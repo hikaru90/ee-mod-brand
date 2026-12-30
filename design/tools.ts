@@ -71,7 +71,8 @@ const saveInput = z
   })
   .strict()
 const assetIdInput = z.object({ assetId: z.string().uuid() }).strict()
-const assetNameInput = z.object({ name: designIdSchema }).strict()
+/** A logo or picture by its name, a font by its file's id. */
+const assetNameInput = z.object({ name: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, 'a name in lower-case letters, digits and dashes, or a font file’s id') }).strict()
 const postInput = z
   .object({
     postId: z.string().uuid().optional(),
@@ -325,13 +326,17 @@ export function createBrandDesignTools(deps: BrandDesignToolDeps = {}): ToolDesc
     {
       name: 'brand.design_asset_get',
       module: 'brand',
-      summary: `One logo or picture of the design system by its name, to look at or to use elsewhere (an email, a document): the picture itself. ${COMPANY_LOGO} is the logo from the company settings.`,
+      summary: `One logo or picture of the design system by its name, to look at or to use elsewhere (an email, a document): the picture itself. ${COMPANY_LOGO} is the logo from the company settings. A font is read by its id (brand.design_asset_list): the file itself, with its weight and style.`,
       auditClass: 'read',
       inputSchema: assetNameInput,
       permission: open,
       handler: (_ctx, input) =>
         refusing(async () => {
           const { name } = assetNameInput.parse(input)
+          const file = z.string().uuid().safeParse(name).success ? await assets().file(name) : null
+          if (file?.kind === 'font') {
+            return { name: file.name, font: { weight: file.weight, style: file.style, mime: file.mime, dataB64: Buffer.from(file.bytes).toString('base64') } }
+          }
           const picture = await (await service()).picture(name)
           if (!picture) throw refuse('invalid_input', said('brand_ds_asset_gone'))
           return { name, image: { mime: picture.mime, dataB64: Buffer.from(picture.bytes).toString('base64') } }
