@@ -2,7 +2,7 @@
   import { Badge, Button, Card, ErrorNotice, Heading, Input, invalidateAll, Item, Text, Textarea, uiLocale, type ShownError } from 'eigen-sdk/official/ui'
   import { designApi, type DesignApi, type DesignChange } from '../../../../design/design-api'
   import type { Design, DesignAsset } from '../../../../design/types'
-  import { colorLabel, drawn, fontNameOf, layoutCanvas, layoutEmail, partPreview, type DesignView } from '../../../../design/view'
+  import { colorLabel, drawn, fontNameOf, layoutCanvas, layoutEmail, partPreview, partsToShow, type DesignView } from '../../../../design/view'
   import Frame from '../../../../ui/design/frame.svelte'
   import Piece from '../../../../ui/design/piece.svelte'
   import Swatch from '../../../../ui/design/swatch.svelte'
@@ -125,7 +125,7 @@
     <section class="flex flex-col gap-3">
       {@render head(group.title, group.add, () => (editing = blank[group.kind]()))}
       <ul class="grid gap-3 @xl:grid-cols-2 @3xl:grid-cols-3">
-        {#each design[group.kind] as piece (`${piece.channel}-${piece.id}`)}
+        {#each group.kind === 'parts' ? partsToShow(design.parts) : design.layouts as piece (`${piece.channel}-${piece.id}`)}
           {@const picture = drawn(() => (group.kind === 'parts' ? partPreview(view, piece) : piece.channel === 'email' ? layoutEmail(view, piece) : layoutCanvas(view, piece, 'portrait')), uiLocale())}
           <li class="flex flex-col overflow-hidden rounded-xl border border-border bg-card">
             <div class="h-40 overflow-hidden border-b border-border" style:background={view.cssVars['--background']}>

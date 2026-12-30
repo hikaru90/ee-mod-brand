@@ -41,4 +41,15 @@ describe('reading a website’s style', () => {
     expect(style.design.layouts.map((l) => l.id)).toEqual(['statement', 'question'])
     expect(style.design.css).not.toContain('--ds-accent)')
   })
+
+  it('draws a logo in one colour in the letters’ colour, and leaves one in several colours alone', async () => {
+    const logoOf = async (second: string) => {
+      const measure = measuredSite()
+      measure.logo = { height: 25, png: null, snippet: { html: '<div class="s0">{{> icon-0}}</div>', icons: [`<span><svg fill="#031323" viewBox="0 0 9 9"><path fill="${second}" d="M0 0h9v9z"></path></svg></span>`], rules: ['color:#533afd'], slots: [], colors: [] } }
+      const roles = await decideRoles(decide, measure, 'u-1')
+      return buildSiteStyle({ measure, roles, companyName: 'Hofladen Winter', hasLogo: false, logoName: 'site-logo-1', locale: 'de' }).design.parts.find((p) => p.id === 'logo')!.html
+    }
+    expect(await logoOf('#061b31')).not.toMatch(/#[0-9a-f]{6}/)
+    expect(await logoOf('#ff5500')).toContain('fill="#ff5500"')
+  })
 })

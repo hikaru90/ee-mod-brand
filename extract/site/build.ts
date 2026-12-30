@@ -183,9 +183,13 @@ export function buildSiteStyle(input: BuildInput): SiteStyle {
     const root = s.rules.length - 1
     const own = /(?:^|;)color:(#[0-9a-f]{6})/.exec(s.rules[root]!)?.[1]
     const drawn: Snippet = { ...s, rules: s.rules.map((r, i) => (i === root ? r.replace(/(^|;)color:[^;]+/, '$1').replace(/;?text-decoration:[^;]+/, '').replace(/;;/g, ';') : own ? r.replaceAll(own, 'currentColor') : r)) }
-    const html = drawn.html
+    const whole = drawn.html
       .replace(/class="s(\d+)"/g, (_a, n: string) => `class="logo-s${n}"`)
       .replace(/\{\{> icon-(\d+)\}\}/g, (_a, n: string) => drawn.icons[Number(n)]!)
+    // A drawing in one colour (or shades nobody tells apart) takes the letters' colour, so it reads on dark areas too.
+    const PAINT = /(fill|stroke)="(#[0-9a-f]{6})"/gi
+    const paints = [...whole.matchAll(PAINT)].map((x) => x[2]!.toLowerCase())
+    const html = (paints.every((hex) => distance(hex, paints[0]!) < 12) ? whole.replace(PAINT, '$1="currentColor"') : whole)
       .replace(/^<(\w+) class="/, '<$1 class="logo ')
     const lines = drawn.rules.map((r, i) => `.logo-s${i}{${r.replace(/font\(([^|]*)\|(mono|text)\)/g, (_a, family: string, kind: string) => `var(--font-${fontOf(family, kind === 'mono')})`)}}`)
     cssOf('logo', [...lines, `.logo{--k:calc(${round(clamp(68 / Math.max(m.logo.height, 1), 0.6, 3))} * var(--u));align-self:flex-start;white-space:nowrap;padding:0}`])

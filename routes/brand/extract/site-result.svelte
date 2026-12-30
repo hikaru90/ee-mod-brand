@@ -2,7 +2,7 @@
   import { Button, Card, Heading, Input, Label, PillTabs, Text, uiLocale } from 'eigen-sdk/official/ui'
   import Undo from '@lucide/svelte/icons/undo-2'
   import X from '@lucide/svelte/icons/x'
-  import { colorLabel, drawn, fontNameOf, layoutCanvas, partPreview, type DesignView } from '../../../design/view'
+  import { colorLabel, drawn, fontNameOf, layoutCanvas, partPreview, partsToShow, type DesignView } from '../../../design/view'
   import { KEPT, leaveOut } from '../../../extract/site/build'
   import type { SiteStyle } from '../../../extract/site/types'
   import { socialFormat, type SocialFormatId } from '../../../social/types'
@@ -58,7 +58,7 @@
   })
   const size = $derived(socialFormat(format))
   const logo = $derived(style.design.parts.find((p) => p.id === 'logo'))
-  const parts = $derived(style.design.parts.filter((p) => p.id !== 'logo' && !/-icon-\d+$/.test(p.id)))
+  const parts = $derived(partsToShow(style.design.parts).filter((p) => p.id !== 'logo'))
   /** The logo in the light letters of dark areas; a picture of a logo has its colours already. */
   const onDark = $derived(Object.keys(style.pictures).length === 0 ? { ...view, design: { ...style.design, css: `${style.design.css}\n.canvas{color:var(--primary-foreground)}` } } : null)
   /** Each text size shows the kind of words it is for: a headline, a paragraph, a button. */
@@ -176,8 +176,8 @@
       {#each parts as part (part.id)}
         {@const picture = drawn(() => partPreview(view, part), uiLocale())}
         <li class="flex flex-col overflow-hidden rounded-xl border border-border bg-card {part.id === 'highlight' ? '@xl:row-span-2' : ''}">
-          <div class="border-b border-border flex-1 {TALL[part.id] ?? 'min-h-52'}" style:background={view.cssVars['--background']}>
-            {#if picture.html}<Frame html={picture.html} title={part.name} class="h-full" />{/if}
+          <div class="grid flex-1 border-b border-border {TALL[part.id] ?? 'min-h-52'}" style:background={view.cssVars['--background']}>
+            {#if picture.html}<Frame html={picture.html} title={part.name} />{/if}
           </div>
           <div class="flex items-center gap-3 p-4">
             <div class="flex min-w-0 flex-1 flex-col gap-0.5">

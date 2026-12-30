@@ -20,7 +20,7 @@
   } from 'eigen-sdk/official/ui'
   import type { PageProps } from 'eigen-sdk/official/ui/types'
   import { designApi, type DesignApi } from '../../../design/design-api'
-  import { canvasOf, colorLabel, drawn, fontNameOf, layoutCanvas, layoutEmail, partPreview, wordsFor } from '../../../design/view'
+  import { canvasOf, colorLabel, drawn, fontNameOf, layoutCanvas, layoutEmail, partPreview, partsToShow, wordsFor } from '../../../design/view'
   import { socialFormat, type SocialFormatId } from '../../../social/types'
   import Frame from '../../../ui/design/frame.svelte'
   import { formatTabs } from '../../../ui/design/labels'
@@ -46,7 +46,7 @@
   const size = $derived(socialFormat(format))
   const posts = $derived(view?.design.layouts.filter((l) => l.channel === 'canvas') ?? [])
   const emails = $derived(view?.design.layouts.filter((l) => l.channel === 'email') ?? [])
-  const parts = $derived(view?.design.parts.filter((p) => p.channel === 'canvas') ?? [])
+  const parts = $derived(partsToShow(view?.design.parts ?? []).filter((p) => p.channel === 'canvas'))
   const shownRules = $derived(view?.design.rules.filter((r) => r.example) ?? [])
   const rules = $derived([
     { kind: 'do' as const, title: m.brand_design_always(), list: view?.design.rules.filter((r) => r.kind === 'do' && !r.example) ?? [] },

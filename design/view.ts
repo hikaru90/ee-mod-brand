@@ -34,6 +34,13 @@ export const layoutCanvas = (view: DesignView, layout: DesignLayout, format: Soc
 export const partPreview = (view: DesignView, part: DesignPart) =>
   part.channel === 'email' ? emailDocument({ ...base(view), html: partHtml(view.design, part) }) : partDocument({ ...base(view), html: partHtml(view.design, part), motion: false })
 
+/** An icon that only exists inside another part (`notice-icon-1` in `notice`) is no part to show by itself. */
+export const partsToShow = (parts: DesignPart[]): DesignPart[] =>
+  parts.filter((part) => {
+    const inside = /^(.+)-icon-\d+$/.exec(part.id)?.[1]
+    return !inside || !parts.some((p) => p.id === inside && p.html.includes(`{{> ${part.id}}}`))
+  })
+
 export const layoutEmail = (view: DesignView, layout: DesignLayout) => emailDocument({ ...base(view), html: layoutHtml(view.design, 'email', layout.id, samplesOf(layout)) })
 
 /** What is drawn, or why it can't be, in the reader's language (a part that doesn't exist, a text it has no place for). */
