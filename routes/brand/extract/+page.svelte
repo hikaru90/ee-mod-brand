@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button, goto, Heading, Input, Label, Text, Textarea } from 'eigen-sdk/official/ui'
+  import { Button, goto, Heading, invalidateAll, Input, Label, Text, Textarea } from 'eigen-sdk/official/ui'
   import type { load } from './+page.server'
   import { resolve } from 'eigen-sdk/official/ui'
   import { ErrorNotice } from 'eigen-sdk/official/ui'
@@ -8,6 +8,7 @@
   import { m } from '../../../ui/m'
   import { docTitle } from 'eigen-sdk/official/ui'
   import { BrandRequestError, brandRequestError, brandShownError } from '../brand-errors'
+  import SiteResult from './site-result.svelte'
   import SourceOptions from './source-options.svelte'
   import SpecimenMini from './specimen-mini.svelte'
 
@@ -41,6 +42,12 @@
     data.initial?.judged ?? null,
   )
   let busy = $state(false)
+  /** What is happening while someone waits for a website. */
+  let step = $state<'open' | 'read' | null>(null)
+  const site = $derived(data.initial?.site ?? null)
+  const isSite = $derived(data.initial?.session.source === 'url')
+  const taken = $derived(data.initial?.session.status === 'accepted')
+  const host = $derived(sessionUrl ? new URL(sessionUrl).hostname.replace(/^www\./, '') : '')
   let error = $state<ShownError | null>(null)
 
   const candidateCount = $derived(candidates.filter((c) => !c.error).length)
@@ -114,11 +121,59 @@
     }
   }
 
-  function startFromUrl(url: string): Promise<void> {
-    return begin(
-      () => post('/api/brand/extract/start', { url }),
-      (shown) => (captureError = shown),
-    )
+  /** A website: open and measure it, then read its style. The session stays in the address, so nothing is lost. */
+  async function startFromUrl(url: string): Promise<void> {
+    busy = true
+    error = null
+    captureError = null
+    step = 'open'
+    try {
+      const result = await post('/api/brand/extract/start', { url })
+      sessionId = String(result.sessionId)
+      await goto(resolve(`/brand/extract?session=${sessionId}` as '/brand'), { replaceState: true })
+      sessionUrl = data.initial?.session.url ?? url
+      sessionTitle = data.initial?.session.title ?? ''
+      screenshotB64 = data.initial?.screenshotB64 ?? ''
+      await read()
+    } catch (err) {
+      if (err instanceof PlainError && sessionId === '') captureError = err.shown
+      else error = brandShownError(err)
+    } finally {
+      busy = false
+      step = null
+    }
+  }
+
+  async function read(): Promise<void> {
+    step = 'read'
+    await post('/api/brand/extract/read', { sessionId })
+    await invalidateAll()
+  }
+
+  async function readAgain(): Promise<void> {
+    busy = true
+    error = null
+    try {
+      await read()
+    } catch (err) {
+      error = brandShownError(err)
+    } finally {
+      busy = false
+      step = null
+    }
+  }
+
+  async function take(styleName: string, without: string[]): Promise<void> {
+    busy = true
+    error = null
+    try {
+      const result = await post('/api/brand/extract/accept', { sessionId, name: styleName, without })
+      await goto(resolve(`/brand/editor/${String(result.setId)}` as '/brand'))
+    } catch (err) {
+      error = brandShownError(err)
+    } finally {
+      busy = false
+    }
   }
 
   function startFromGuide(file: File): Promise<void> {
@@ -163,12 +218,12 @@
         sessionId,
         round: currentRound,
         chosen,
-        ...(chosen !== null || note.trim() ? { note: note.trim() } : {}),
+        ...(note.trim() ? { note: note.trim() } : {}),
       })
       if (chosen !== null) {
         judged = { round: currentRound, chosen, candidate: candidates[chosen] ?? null }
-      }
-      await propose()
+        roundJudged = true
+      } else await propose()
       note = ''
     } catch (err) {
       error = brandShownError(err)
@@ -227,7 +282,17 @@
         <Text as="p" size="small" tone="muted">{[sessionTitle, sessionUrl].filter(Boolean).join(' · ')}</Text>
       {/if}
 
-      {#if candidates.length > 0 && !roundJudged}
+      {#if step}
+        <Text as="p" role="status">{step === 'open' ? m.brand_extract_opening() : m.brand_extract_reading()}</Text>
+      {/if}
+
+      {#if isSite && site && !step}
+        <SiteResult found={site.found} fontCss={site.fontCss} missingFonts={site.missingFonts} suggestedName={host} {busy} {taken} ontake={(styleName, without) => void take(styleName, without)} onagain={() => void readAgain()} />
+      {:else if isSite && !busy}
+        <Button class="self-start" onclick={() => void readAgain()}>{m.brand_extract_read()}</Button>
+      {/if}
+
+      {#if candidates.length > 0 && !roundJudged && !isSite}
         <section class="flex flex-col gap-3">
           <Heading level={3}>{m.brand_extract_round_pick({ round: String(currentRound) })}</Heading>
           <div class="flex flex-row items-stretch gap-4 overflow-x-auto">
@@ -255,13 +320,13 @@
         </section>
       {/if}
 
-      {#if candidates.length === 0 && !judged && !busy}
+      {#if !isSite && candidates.length === 0 && !judged && !busy}
         <Button variant="outline" class="self-start" onclick={() => void retryPropose()}>
           {m.brand_extract_propose_now()}
         </Button>
       {/if}
 
-      {#if roundJudged && !judged}
+      {#if !isSite && roundJudged && !judged}
         <section class="flex flex-col gap-2">
           <p class="text-sm">{m.brand_extract_round_rejected({ round: String(currentRound) })}</p>
           <Button variant="outline" class="self-start" disabled={busy} onclick={() => void retryPropose()}>
@@ -270,7 +335,7 @@
         </section>
       {/if}
 
-      {#if judged}
+      {#if judged && !isSite}
         <section class="flex flex-col gap-3 rounded-xl border-2 border-foreground/60 p-4">
           <Heading level={3}>
             {m.brand_extract_chosen_from({ round: String(judged.round), label: judged.candidate?.label ?? m.brand_extract_candidate() })}

@@ -1,16 +1,19 @@
 import type { CaptureResult } from './capture'
 import { z } from 'zod'
-import { isDirectHuman, toolError, type ToolDescriptor, type ToolContext } from 'eigen-sdk/official'
+import { isDirectHuman, toolError, toolLocale, type ToolDescriptor, type ToolContext } from 'eigen-sdk/official'
 import { digestFacts } from './facts-digest'
 import { checkGuideUpload, guideDigest } from './guide'
 import {
-  proposeCandidates,
   proposeCandidatesFromGuide,
   type GuideForModel,
   type ProposedCandidate,
   type PriorRound,
 } from './propose'
 import { siteUrlSchema } from './site-url'
+import { designIdSchema } from '../design/types'
+import { readAsset, type DesignAssetStore } from '../design/assets'
+import { leaveOut } from './site/build'
+import { readSite, SiteReadError, type SiteReadDeps } from './site/read'
 import {
   defaultBrandExtractionStore,
   judgeRoundInputSchema,
@@ -22,21 +25,16 @@ import { defaultBrandStore, type BrandStore } from '../store'
 import { said, saying } from '../said'
 
 /**
- * Kernel tools for the design-system extraction judge loop (phase-2d M2).
- * The owner judges three candidates per round against the live screenshot;
- * accepting stages a corpus item — staging is not publishing (2c D5), the
- * strategic gate comes with activation in M5.
+ * Kernel tools for getting a brand style from what the company already has.
+ *
+ * A website is read (extract_start → extract_read): the browser measures what the page paints, the decision
+ * model says what each piece is for, and one design system comes out, made of the site's own colours, fonts
+ * and parts (extract/site/). A brand guide goes through the judge loop (phase-2d M2): three suggestions per
+ * round, the owner picks the closest. Accepting makes a draft style; the one in use stays.
  *
  * G8: extraction is owner-owned — mutation/external tools require a human
  * admin principal AND the ['admin'] role; reads are admin+agent.
  */
-
-export type ProposeStep = (args: {
-  userId: string
-  digest: string
-  priorRounds: PriorRound[]
-  aiSessionId?: string
-}) => Promise<ProposedCandidate[]>
 
 export type ProposeGuideStep = (args: {
   userId: string
@@ -50,10 +48,12 @@ export type BrandExtractToolDeps = {
   /** Where the accepted look becomes a draft brand style. */
   brand?: BrandStore
   capture?: (url: string) => Promise<CaptureResult>
-  /** Overrides the whole propose step (tests inject a fake; default = gateway proposer). */
-  propose?: ProposeStep
   /** The propose step for guide sessions (default = gateway proposer with the guide attached). */
   proposeGuide?: ProposeGuideStep
+  /** Reading a measured website (default = the decision model, the company's name and logo). */
+  site?: SiteReadDeps
+  /** Where the picture of a logo goes. */
+  assets?: DesignAssetStore
 }
 
 function requireHuman(ctx: ToolContext): void {
@@ -77,7 +77,13 @@ const guideStartInput = z.object({
     .refine((value) => value.length % 4 === 0, 'must be base64 (length a multiple of 4)'),
 })
 const proposeInput = z.object({ sessionId: z.string().uuid() })
-const acceptInput = z.object({ sessionId: z.string().uuid(), name: z.string().min(1) })
+const readInput = z.object({ sessionId: z.string().uuid() })
+const acceptInput = z.object({
+  sessionId: z.string().uuid(),
+  name: z.string().min(1),
+  /** A website's style: ids of colours and parts to leave out. */
+  without: z.array(designIdSchema).max(60).optional(),
+})
 const sessionGetInput = z.object({ sessionId: z.string().uuid() })
 
 async function defaultCapture(url: string): Promise<CaptureResult> {
@@ -85,13 +91,15 @@ async function defaultCapture(url: string): Promise<CaptureResult> {
   return captureSite(url)
 }
 
-async function defaultProposeStep(args: {
-  userId: string
-  digest: string
-  priorRounds: PriorRound[]
-  aiSessionId?: string
-}): Promise<ProposedCandidate[]> {
-  return proposeCandidates({}, args)
+async function defaultSiteDeps(): Promise<SiteReadDeps> {
+  const { liveDesignDeps } = await import('../server/design')
+  const live = liveDesignDeps()
+  return { decide: live.decide, companyName: live.companyName, hasLogo: async () => (await live.logo()) !== null }
+}
+
+async function defaultAssets(): Promise<DesignAssetStore> {
+  const { defaultDesignAssetStore } = await import('../design/assets')
+  return defaultDesignAssetStore()
 }
 
 async function defaultProposeGuideStep(
@@ -117,7 +125,6 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
   const brand = deps.brand ?? defaultBrandStore()
   const store = deps.store ?? defaultBrandExtractionStore()
   const capture = deps.capture ?? defaultCapture
-  const propose = deps.propose ?? defaultProposeStep
   const proposeGuide = deps.proposeGuide ?? defaultProposeGuideStep
   const mutationPermission = { roles: ['admin'] }
   const readPermission = { roles: ['admin', 'agent'] }
@@ -127,7 +134,7 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
       name: 'brand.extract_start',
       module: 'brand',
       summary:
-        'Capture a public site headlessly (SSRF-guarded) and open an extraction session; round 0 stores the computed-style digest and screenshot.',
+        'Open a public website in the headless browser (SSRF-guarded), measure what it paints (colours, text styles, boxes, buttons, logo) and open an extraction session with a screenshot. Next: brand.extract_read.',
       auditClass: 'external',
       activity: (input: z.infer<typeof startInput>) => `Started reading the brand of ${input.url}`,
       inputSchema: startInput,
@@ -139,6 +146,7 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
         const session = await store.createSession({
           url,
           title: result.title ? result.title : null,
+          measured: result.measure,
         })
         const digest = digestFacts(result.facts)
         await store.createRound({
@@ -149,6 +157,33 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
           candidates: [],
         })
         return { sessionId: session.id, title: session.title, digestSummary: digest }
+      },
+    },
+    {
+      name: 'brand.extract_read',
+      module: 'brand',
+      summary:
+        "Read the style of a measured website: the decision model says what each colour, button and box is for, and one design system comes out, made of the site's own logo, colours, fonts, parts and example posts. Kept with the session; brand.extract_accept makes it a draft style.",
+      auditClass: 'external',
+      activity: () => 'Read the brand style of a website',
+      inputSchema: readInput,
+      permission: mutationPermission,
+      handler: async (ctx, input) => {
+        requireHuman(ctx)
+        const { sessionId } = readInput.parse(input)
+        const session = await store.requireSession(sessionId)
+        if (session.source !== 'url') throw new SiteReadError('not_a_site', said('brand_site_not_a_site'))
+        if (session.status !== 'active') throw new SiteReadError('closed', said('brand_site_closed'))
+        const measure = await store.getMeasured(sessionId)
+        if (!measure) throw new SiteReadError('not_measured', said('brand_site_not_measured'))
+        const found = await readSite(deps.site ?? (await defaultSiteDeps()), {
+          measure,
+          logoName: `site-logo-${sessionId.slice(0, 8)}`,
+          userId: ctx.principal.id,
+          locale: await toolLocale(ctx),
+        })
+        await store.saveFound(sessionId, found)
+        return { sessionId, found }
       },
     },
     {
@@ -183,7 +218,7 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
       name: 'brand.extract_propose',
       module: 'brand',
       summary:
-        'Propose three seed candidates (color/type/structure lenses) for a session via the LLM gateway; prior judge verdicts feed the next round.',
+        'Propose three seed candidates (color/type/structure lenses) for an uploaded brand guide via the LLM gateway; prior judge verdicts feed the next round. A website is read with brand.extract_read instead.',
       auditClass: 'external',
       activity: () => 'Proposed a round of brand looks',
       inputSchema: proposeInput,
@@ -192,6 +227,7 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
         requireHuman(ctx)
         const { sessionId } = proposeInput.parse(input)
         const session = await store.requireSession(sessionId)
+        if (session.source !== 'guide') throw new SiteReadError('not_read', said('brand_site_use_read'))
         if (session.status !== 'active') {
           throw new Error(
             `session ${sessionId} is ${session.status}; only active sessions accept proposals`,
@@ -209,24 +245,14 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
             verdict: r.verdict!,
             candidateLabels: r.candidates.map((c) => c.label),
           }))
-        let candidates: ProposedCandidate[]
-        if (session.source === 'guide') {
-          const guide = await store.getGuide(sessionId)
-          if (!guide) throw new Error(`guide session ${sessionId} has no stored brand guide`)
-          candidates = await proposeGuide({
-            userId: ctx.principal.id,
-            guide,
-            priorRounds,
-            aiSessionId: sessionId,
-          })
-        } else {
-          candidates = await propose({
-            userId: ctx.principal.id,
-            digest: factsRound.digest,
-            priorRounds,
-            aiSessionId: sessionId,
-          })
-        }
+        const guide = await store.getGuide(sessionId)
+        if (!guide) throw new Error(`guide session ${sessionId} has no stored brand guide`)
+        const candidates = await proposeGuide({
+          userId: ctx.principal.id,
+          guide,
+          priorRounds,
+          aiSessionId: sessionId,
+        })
         const nextRound = (rounds[rounds.length - 1]?.round ?? -1) + 1
         const round = await store.createRound({
           sessionId,
@@ -261,7 +287,7 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
       name: 'brand.extract_accept',
       module: 'brand',
       summary:
-        'Keep the chosen candidate of a judged round: it is staged as a brand corpus item (provenance: extraction), becomes a draft brand style (setId; adapt it with brand.visual_set_update), and the session is accepted. The current style stays in use.',
+        'Take the result as a draft brand style (setId; adapt it with brand.visual_set_update and brand.design_save) and close the session. A website: the style brand.extract_read found, without the colours and parts named in `without`. A brand guide: the chosen candidate of a judged round, also staged as a brand corpus item. The current style stays in use.',
       auditClass: 'mutate',
       activity: (input: z.infer<typeof acceptInput>) =>
         `Got the brand style “${input.name}” as a draft`,
@@ -269,7 +295,19 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
       permission: mutationPermission,
       handler: async (ctx, input) => {
         requireHuman(ctx)
-        const { sessionId, name } = acceptInput.parse(input)
+        const { sessionId, name, without } = acceptInput.parse(input)
+        const session = await store.requireSession(sessionId)
+        if (session.source === 'url') {
+          if (session.status !== 'active') throw new SiteReadError('closed', said('brand_site_closed'))
+          const found = await store.getFound(sessionId)
+          if (!found) throw new SiteReadError('not_read', said('brand_site_not_read'))
+          const style = leaveOut(found, without ?? [])
+          const assets = deps.assets ?? (await defaultAssets())
+          for (const [picture, dataB64] of Object.entries(style.pictures)) await assets.put(readAsset({ kind: 'logo', name: picture, dataB64 }), ctx.principal.id)
+          const draft = await brand.createVisualSet({ name, pickedItemIds: [], cssVars: style.cssVars, design: style.design })
+          await store.closeAccepted(sessionId)
+          return { setId: draft.id }
+        }
         const staged = await store.accept(sessionId, name)
         const item = staged.corpusItem
         const draft = await brand.createVisualSet({
@@ -286,7 +324,7 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
       name: 'brand.extract_session_get',
       module: 'brand',
       summary:
-        'Read a full extraction session: session state plus every round (digest, screenshot, candidates, verdict), and for a guide session the guide (name, type, size; not its bytes).',
+        'Read a full extraction session: session state, for a website the style read from it (found; null until brand.extract_read), every round (digest, screenshot, candidates, verdict), and for a guide session the guide (name, type, size; not its bytes).',
       auditClass: 'read',
       inputSchema: sessionGetInput,
       permission: readPermission,
@@ -295,7 +333,8 @@ export function createBrandExtractTools(deps: BrandExtractToolDeps = {}): ToolDe
         const session = await store.requireSession(sessionId)
         const rounds = await store.listRounds(sessionId)
         const guide = session.source === 'guide' ? await store.getGuideMeta(sessionId) : null
-        return { session, rounds, guide }
+        const found = session.source === 'url' ? await store.getFound(sessionId) : null
+        return { session, rounds, guide, found }
       },
     },
   ]

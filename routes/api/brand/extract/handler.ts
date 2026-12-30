@@ -6,6 +6,8 @@ import { kernelProblemOf } from '../handler'
 import { BrowserUnavailableError, CaptureNavigationError } from '../../../../extract/capture-errors'
 import { GuideUploadError } from '../../../../extract/guide'
 import { CandidatesInvalidError } from '../../../../extract/propose'
+import { SiteReadError } from '../../../../extract/site/read'
+import { DesignError } from '../../../../design/types'
 import { tr } from '../../../../server/say'
 
 /**
@@ -112,6 +114,13 @@ export function brandExtractErrorResponse(err: unknown, ctx: ExtractCtx): Respon
       },
       { status: 502 },
     )
+  }
+  if (err instanceof SiteReadError) {
+    const status = { no_ai: 503, ai_slow: 504, not_measured: 409, not_read: 409, not_a_site: 409, closed: 409 }[err.code]
+    return json({ message: err.message, code: err.code, ...pageHost().errorReport(err, { ...ctx, plain: () => err.message }) }, { status })
+  }
+  if (err instanceof DesignError) {
+    return json({ message: err.message, code: err.code, ...pageHost().errorReport(err, { ...ctx, plain: () => err.message }) }, { status: 422 })
   }
   if (err instanceof CandidatesInvalidError) {
     return json(

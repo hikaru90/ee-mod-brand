@@ -19,6 +19,7 @@ export const BRAND_TOOL_NAMES = [
   'brand.token_add',
   'brand.glossary_add',
   'brand.extract_start',
+  'brand.extract_read',
   'brand.extract_guide_start',
   'brand.extract_propose',
   'brand.extract_judge',
@@ -88,7 +89,7 @@ export const brandManifest: OfficialModuleManifestFull = {
   name: 'Brand',
   version: '0.5.0',
   description:
-    'The brand guideline (a process of five phases the company writes and decides step by step, checked by the decision model), the personas (invented people who stand for the customers, each line marked as heard first-hand, from a study or a guess), and the brand kernel: versioned guideline sets (voice exemplars, lexicon, criteria, visual tokens, glossary) with exemplar-first activation guards, the phase-2d design-system extraction judge loop (site capture or brand guide upload -> propose -> judge -> stage), the phase-2d selection wizard (cluster grid -> centroid matches -> draft visual set), the design system (colours, text sizes, parts, layouts, rules: what posts, emails and print are made of, readable and usable by any connected assistant, every designed post drawn and checked on the server), the brand style of the company, used in Material, Social and emails and never on the app itself (visual_set_activate, approval-gated; style_use, an owner or admin click), the phase-2d visual editor (seed re-expansion + owner pins, draft-only), and the Social post library (branded graphics or uploaded media, captions per network suggested in the brand voice; nothing is posted to the networks).',
+    'The brand guideline (a process of five phases the company writes and decides step by step, checked by the decision model), the personas (invented people who stand for the customers, each line marked as heard first-hand, from a study or a guess), and the brand kernel: versioned guideline sets (voice exemplars, lexicon, criteria, visual tokens, glossary) with exemplar-first activation guards, the phase-2d design-system extraction judge loop (a website is measured and read into one design system; a brand guide upload -> propose -> judge -> stage), the phase-2d selection wizard (cluster grid -> centroid matches -> draft visual set), the design system (colours, text sizes, parts, layouts, rules: what posts, emails and print are made of, readable and usable by any connected assistant, every designed post drawn and checked on the server), the brand style of the company, used in Material, Social and emails and never on the app itself (visual_set_activate, approval-gated; style_use, an owner or admin click), the phase-2d visual editor (seed re-expansion + owner pins, draft-only), and the Social post library (branded graphics or uploaded media, captions per network suggested in the brand voice; nothing is posted to the networks).',
   tools: [...BRAND_TOOL_NAMES],
   permissions: { roles: ['admin', 'agent'] },
   // Phase-2c (G8/D5): guideline-set activation is a strategic brand decision; phase-2d M5 (V9):

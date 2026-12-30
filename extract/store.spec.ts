@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { expandSeeds } from '../style-format/expand'
 import { validSeeds } from '../style-format/seeds.spec'
 import { InMemoryBrandExtractionStore } from './store'
+import { measuredSite } from './site/fixture'
 
 const pdfGuide = {
   filename: 'Kindred CI.pdf',
@@ -18,7 +19,7 @@ function candidate(): ProposedCandidate {
 }
 
 async function sessionWithJudgedRound(store: InMemoryBrandExtractionStore) {
-  const session = await store.createSession({ url: 'https://example.com', title: 'Example' })
+  const session = await store.createSession({ url: 'https://example.com', title: 'Example', measured: measuredSite() })
   await store.createRound({
     sessionId: session.id,
     round: 0,
@@ -39,7 +40,7 @@ async function sessionWithJudgedRound(store: InMemoryBrandExtractionStore) {
 describe('InMemoryBrandExtractionStore', () => {
   it('creates active sessions and stores capture facts as round 0', async () => {
     const store = new InMemoryBrandExtractionStore()
-    const session = await store.createSession({ url: 'https://example.com', title: 'Example' })
+    const session = await store.createSession({ url: 'https://example.com', title: 'Example', measured: measuredSite() })
     expect(session.status).toBe('active')
     const rounds = await store.listRounds(session.id)
     expect(rounds).toHaveLength(0)
@@ -64,7 +65,7 @@ describe('InMemoryBrandExtractionStore', () => {
         candidates: [],
       }),
     ).rejects.toThrow(/unknown brand extraction session/)
-    const session = await store.createSession({ url: 'https://example.com', title: null })
+    const session = await store.createSession({ url: 'https://example.com', title: null, measured: measuredSite() })
     await store.createRound({
       sessionId: session.id,
       round: 0,
@@ -127,7 +128,7 @@ describe('InMemoryBrandExtractionStore', () => {
 
   it('accept fails loud when the latest chosen candidate is invalid', async () => {
     const store = new InMemoryBrandExtractionStore()
-    const session = await store.createSession({ url: 'https://example.com', title: 'x' })
+    const session = await store.createSession({ url: 'https://example.com', title: 'x', measured: measuredSite() })
     await store.createRound({
       sessionId: session.id,
       round: 1,
@@ -141,7 +142,7 @@ describe('InMemoryBrandExtractionStore', () => {
 
   it('a URL session has source url; it keeps no guide', async () => {
     const store = new InMemoryBrandExtractionStore()
-    const session = await store.createSession({ url: 'https://example.com', title: 'Example' })
+    const session = await store.createSession({ url: 'https://example.com', title: 'Example', measured: measuredSite() })
     expect(session.source).toBe('url')
     expect(session.url).toBe('https://example.com')
     await expect(store.getGuide(session.id)).resolves.toBeNull()
@@ -174,7 +175,7 @@ describe('InMemoryBrandExtractionStore', () => {
 
   it('rounds carry a screenshot only for URL sessions (a guide session has its guide instead)', async () => {
     const store = new InMemoryBrandExtractionStore()
-    const site = await store.createSession({ url: 'https://example.com', title: null })
+    const site = await store.createSession({ url: 'https://example.com', title: null, measured: measuredSite() })
     await expect(
       store.createRound({
         sessionId: site.id,

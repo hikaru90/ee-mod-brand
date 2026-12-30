@@ -40,7 +40,7 @@ describe('brand extract: source options', () => {
 
   it('captures the typed URL', async () => {
     const { oncapture } = setup()
-    const capture = page.getByRole('button', { name: 'Get suggestions', exact: true })
+    const capture = page.getByRole('button', { name: 'Read my website', exact: true })
     await expect.element(capture).toBeDisabled()
     await page.getByLabelText('Website address').fill(' https://kindred.example ')
     await capture.click()

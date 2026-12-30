@@ -2,6 +2,8 @@ import { chromium } from 'playwright'
 import { requireBrowserExecutable, type BrowserProbe } from 'eigen-sdk/official/browser'
 import { normalizeColor, type ElementFacts, type SiteFacts } from './facts-digest'
 import { navigateForCapture } from './navigation'
+import { measureSite } from './site/measure'
+import type { SiteMeasure } from './site/types'
 import { assertPublicUrl } from './ssrf-guard'
 
 /**
@@ -53,6 +55,8 @@ const STYLE_PROPERTIES = [
 
 export type CaptureResult = {
   facts: SiteFacts
+  /** Exact colours, text styles, boxes, buttons and the logo (site/measure.ts). */
+  measure: SiteMeasure
   screenshotB64: string
   title: string
 }
@@ -65,6 +69,8 @@ export async function captureSite(rawUrl: string, deps: CaptureDeps = {}): Promi
   try {
     const page = await browser.newPage({
       viewport: { width: VIEWPORT_WIDTH, height: 800 },
+      // A logo that is no drawing is photographed, big enough for a post.
+      deviceScaleFactor: 3,
     })
     await navigateForCapture(page, url.toString())
 
@@ -108,15 +114,32 @@ export async function captureSite(rawUrl: string, deps: CaptureDeps = {}): Promi
       .map(([color, count]) => ({ color, count }))
       .sort((a, b) => b.count - a.count || a.color.localeCompare(b.color))
 
+    // Pages draw what is further down only once someone gets there.
+    await page.evaluate(async () => {
+      for (let y = 0; y < document.documentElement.scrollHeight && y < 16_000; y += 700) {
+        window.scrollTo(0, y)
+        await new Promise((done) => setTimeout(done, 80))
+      }
+      window.scrollTo(0, 0)
+      await new Promise((done) => setTimeout(done, 500))
+    })
+    const seen = await page.evaluate(measureSite)
+    const logoPng =
+      seen.logo && !seen.logo.snippet
+        ? (await page.locator('[data-ee-logo]').first().screenshot({ omitBackground: true, type: 'png' })).toString('base64')
+        : null
+    const measure: SiteMeasure = { ...seen, title, logo: seen.logo ? { ...seen.logo, png: logoPng } : null }
+
     const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight)
     await page.setViewportSize({
       width: VIEWPORT_WIDTH,
       height: Math.min(Math.max(scrollHeight, 1), MAX_SCREENSHOT_HEIGHT),
     })
-    const screenshot = await page.screenshot({ type: 'jpeg', quality: JPEG_QUALITY })
+    const screenshot = await page.screenshot({ type: 'jpeg', quality: JPEG_QUALITY, scale: 'css' })
 
     return {
       facts: { selectors, themeColor, title, colorCensus },
+      measure,
       screenshotB64: screenshot.toString('base64'),
       title,
     }

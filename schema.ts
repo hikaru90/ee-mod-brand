@@ -1,3 +1,4 @@
+import type { SiteMeasure, SiteStyle } from './extract/site/types'
 import { sql } from 'drizzle-orm'
 import {
   bigint,
@@ -220,6 +221,10 @@ export const brandExtractionSessions = pgTable('brand_extraction_sessions', {
   status: text('status', { enum: ['active', 'accepted', 'abandoned'] })
     .default('active')
     .notNull(),
+  /** What the browser measured on the site (extract/site/types.ts SiteMeasure). */
+  measured: jsonb('measured').$type<SiteMeasure>(),
+  /** The design system built from it (SiteStyle), until it is taken as a draft. */
+  found: jsonb('found').$type<SiteStyle>(),
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 })
 

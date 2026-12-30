@@ -60,6 +60,16 @@ export function colorCode(view: Pick<DesignView, 'cssVars'>, value: string): str
   return parsed ? formatHex(parsed) : null
 }
 
+/** A colour as someone reads it: `#ffc800`, `#000000 · 72 %`, a gradient by its first and last colour. */
+export function colorLabel(view: Pick<DesignView, 'cssVars'>, value: string): string {
+  const painted = colorOf(view, value)
+  const one = parse(painted)
+  if (one) return `${formatHex(one)}${one.alpha !== undefined && one.alpha < 0.995 ? ` · ${Math.round(one.alpha * 100)} %` : ''}`
+  const stops = (painted.match(/(?:rgba?|hsla?|oklch|oklab|lab|lch)\([^()]*\)|#[0-9a-f]{3,8}\b/gi) ?? []).flatMap((c) => parse(c) ?? [])
+  const ends = [stops[0], stops.at(-1)].flatMap((c) => (c ? [formatHex(c)] : []))
+  return [...new Set(ends)].join(' → ')
+}
+
 const FONT_TOKEN = { display: '--font-display', sans: '--font-sans', mono: '--font-mono' } as const
 /** The typeface behind a text size, as people know it: `"Inter", sans-serif` → Inter. */
 export function fontNameOf(view: Pick<DesignView, 'cssVars'>, font: keyof typeof FONT_TOKEN): string {

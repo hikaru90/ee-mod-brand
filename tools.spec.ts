@@ -83,7 +83,7 @@ describe('createBrandTools', () => {
       'brand.design_asset_list',
       'brand.design_asset_get',
     ]
-    const externals = ['brand.extract_start', 'brand.extract_propose']
+    const externals = ['brand.extract_start', 'brand.extract_read', 'brand.extract_propose']
     for (const descriptor of tools) {
       if (reads.includes(descriptor.name)) expect(descriptor.auditClass).toBe('read')
       else if (externals.includes(descriptor.name)) expect(descriptor.auditClass).toBe('external')

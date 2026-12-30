@@ -6,6 +6,7 @@ import type { BrandDb as AppDatabase } from '../context'
 import { expandSeeds } from '../style-format/expand'
 import { validSeeds } from '../style-format/seeds.spec'
 import { DbBrandExtractionStore } from './store'
+import { measuredSite } from './site/fixture'
 
 /**
  * The extraction store's guide sessions against real Postgres (the test DB,
@@ -66,7 +67,7 @@ describe.skipIf(!url)('DbBrandExtractionStore guide sessions (Postgres)', () => 
   })
 
   it('URL sessions default to source url and have no guide', async () => {
-    const session = await store.createSession({ url: 'https://example.com', title: 'Example' })
+    const session = await store.createSession({ url: 'https://example.com', title: 'Example', measured: measuredSite() })
     ids.push(session.id)
     expect(session).toMatchObject({ source: 'url', url: 'https://example.com' })
     await expect(store.getGuide(session.id)).resolves.toBeNull()

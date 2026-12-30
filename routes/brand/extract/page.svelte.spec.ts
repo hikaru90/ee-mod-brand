@@ -4,11 +4,11 @@ import { page } from 'vitest/browser'
 import ExtractPage from './+page.svelte'
 
 const SENTENCE = 'The AI’s three suggestions couldn’t be used, so there is nothing to choose from yet. Try again.'
-const session = { id: 's-1', source: 'url' as const, url: 'https://hofladen-winter.de', title: 'Hofladen Winter', status: 'active' }
+const session = { id: 's-1', source: 'guide' as const, url: null, title: 'Hofladen.pdf', status: 'active' }
 
 /** A session that was opened but whose first proposals failed: only the capture round exists. */
 function openSession() {
-  const initial = { session, guide: null, screenshotB64: '', latestRound: { round: 0, screenshotB64: '', candidates: [], verdict: null }, judged: null }
+  const initial = { session, site: null, guide: null, screenshotB64: '', latestRound: { round: 0, screenshotB64: '', candidates: [], verdict: null }, judged: null }
   render(ExtractPage, { data: { initial } } as never)
 }
 

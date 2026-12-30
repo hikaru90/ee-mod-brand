@@ -1,6 +1,7 @@
 import type { BrandCorpusItem } from '../style-format/corpus'
 import type { BrandSeeds } from '../style-format/seeds'
 import type { ProposedCandidate } from './propose'
+import type { SiteMeasure, SiteStyle } from './site/types'
 import { and, desc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { brandDb, type DbHandle } from '../context'
@@ -65,6 +66,7 @@ export type BrandCorpusStagedRow = {
 export const createSessionInputSchema = z.object({
   url: z.string().min(1),
   title: z.string().min(1).nullable(),
+  measured: z.custom<SiteMeasure>((v) => typeof v === 'object' && v !== null),
 })
 
 export const createGuideSessionInputSchema = z.object({
@@ -107,6 +109,13 @@ export type BrandExtractionStore = {
   /** The guide without its bytes (name, type, size); null for a URL session. */
   getGuideMeta(sessionId: string): Promise<BrandGuideMeta | null>
   getSession(sessionId: string): Promise<BrandExtractionSession | null>
+  /** What the browser measured on the site; null for a guide and for a site read before 1.10. */
+  getMeasured(sessionId: string): Promise<SiteMeasure | null>
+  /** The style read from the site; null until it was read. */
+  getFound(sessionId: string): Promise<SiteStyle | null>
+  saveFound(sessionId: string, found: SiteStyle): Promise<void>
+  /** The style of a site was taken as a draft: active → accepted, refused for any other state. */
+  closeAccepted(sessionId: string): Promise<void>
   /** Full session read for the judge UI; fails loud on unknown ids. */
   requireSession(sessionId: string): Promise<BrandExtractionSession>
   createRound(input: CreateRoundInput): Promise<BrandExtractionRound>
@@ -217,6 +226,8 @@ export class InMemoryBrandExtractionStore implements BrandExtractionStore {
   private readonly rounds = new Map<string, BrandExtractionRound>()
   private readonly staged: BrandCorpusStagedRow[] = []
   private readonly guides = new Map<string, BrandGuide>()
+  private readonly measured = new Map<string, SiteMeasure>()
+  private readonly found = new Map<string, SiteStyle>()
 
   async createSession(input: CreateSessionInput): Promise<BrandExtractionSession> {
     const parsed = createSessionInputSchema.parse(input)
@@ -229,7 +240,27 @@ export class InMemoryBrandExtractionStore implements BrandExtractionStore {
       createdAt: nowIso(),
     }
     this.sessions.set(session.id, session)
+    this.measured.set(session.id, parsed.measured)
     return session
+  }
+
+  async getMeasured(sessionId: string): Promise<SiteMeasure | null> {
+    return this.measured.get(sessionId) ?? null
+  }
+
+  async getFound(sessionId: string): Promise<SiteStyle | null> {
+    return this.found.get(sessionId) ?? null
+  }
+
+  async saveFound(sessionId: string, found: SiteStyle): Promise<void> {
+    await this.requireSession(sessionId)
+    this.found.set(sessionId, found)
+  }
+
+  async closeAccepted(sessionId: string): Promise<void> {
+    const session = await this.requireSession(sessionId)
+    if (session.status !== 'active') throw new Error(`session ${sessionId} is ${session.status}; only active sessions can be accepted`)
+    this.sessions.set(sessionId, { ...session, status: 'accepted' })
   }
 
   async createGuideSession(input: CreateGuideSessionInput): Promise<BrandExtractionSession> {
@@ -426,10 +457,50 @@ export class DbBrandExtractionStore implements BrandExtractionStore {
     const database = await resolveDb(this.db)
     const rows = await database
       .insert(brandExtractionSessions)
-      .values({ url: parsed.url, title: parsed.title })
+      .values({ url: parsed.url, title: parsed.title, measured: parsed.measured })
       .returning()
     if (!rows[0]) throw new Error('brand extraction session insert returned no row')
     return toSession(rows[0])
+  }
+
+  async getMeasured(sessionId: string): Promise<SiteMeasure | null> {
+    const database = await resolveDb(this.db)
+    const rows = await database
+      .select({ measured: brandExtractionSessions.measured })
+      .from(brandExtractionSessions)
+      .where(eq(brandExtractionSessions.id, sessionId))
+      .limit(1)
+    return rows[0]?.measured ?? null
+  }
+
+  async getFound(sessionId: string): Promise<SiteStyle | null> {
+    const database = await resolveDb(this.db)
+    const rows = await database
+      .select({ found: brandExtractionSessions.found })
+      .from(brandExtractionSessions)
+      .where(eq(brandExtractionSessions.id, sessionId))
+      .limit(1)
+    return rows[0]?.found ?? null
+  }
+
+  async saveFound(sessionId: string, found: SiteStyle): Promise<void> {
+    const database = await resolveDb(this.db)
+    const rows = await database
+      .update(brandExtractionSessions)
+      .set({ found })
+      .where(eq(brandExtractionSessions.id, sessionId))
+      .returning({ id: brandExtractionSessions.id })
+    if (!rows[0]) throw new Error(`unknown brand extraction session: ${sessionId}`)
+  }
+
+  async closeAccepted(sessionId: string): Promise<void> {
+    const database = await resolveDb(this.db)
+    const rows = await database
+      .update(brandExtractionSessions)
+      .set({ status: 'accepted' })
+      .where(and(eq(brandExtractionSessions.id, sessionId), eq(brandExtractionSessions.status, 'active')))
+      .returning({ id: brandExtractionSessions.id })
+    if (!rows[0]) throw new Error(`session ${sessionId} is not active; only active sessions can be accepted`)
   }
 
   async createGuideSession(input: CreateGuideSessionInput): Promise<BrandExtractionSession> {

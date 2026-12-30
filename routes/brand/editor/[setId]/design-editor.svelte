@@ -2,7 +2,7 @@
   import { Badge, Button, Card, ErrorNotice, Heading, Input, invalidateAll, Item, Text, Textarea, uiLocale, type ShownError } from 'eigen-sdk/official/ui'
   import { designApi, type DesignApi, type DesignChange } from '../../../../design/design-api'
   import type { Design, DesignAsset } from '../../../../design/types'
-  import { colorCode, drawn, fontNameOf, layoutCanvas, layoutEmail, partPreview, type DesignView } from '../../../../design/view'
+  import { colorLabel, drawn, fontNameOf, layoutCanvas, layoutEmail, partPreview, type DesignView } from '../../../../design/view'
   import Frame from '../../../../ui/design/frame.svelte'
   import Piece from '../../../../ui/design/piece.svelte'
   import Swatch from '../../../../ui/design/swatch.svelte'
@@ -97,7 +97,7 @@
         <Item.Root variant="outline">
           <Item.Media><Swatch value={color.value} cssVars={view.cssVars} /></Item.Media>
           <Item.Content class="min-w-0">
-            <Item.Title>{color.name}<Text size="mono" tone="muted">{colorCode(view, color.value) ?? ''}</Text></Item.Title>
+            <Item.Title>{color.name}<Text size="mono" tone="muted">{colorLabel(view, color.value)}</Text></Item.Title>
             {#if color.use}<Item.Description>{color.use}</Item.Description>{/if}
           </Item.Content>
           <Item.Actions><Button variant="outline" aria-label={m.brand_design_change_named({ name: color.name })} onclick={() => (editing = { kind: 'colors', item: color, isNew: false })}>{m.brand_design_change()}</Button></Item.Actions>

@@ -20,7 +20,7 @@
   } from 'eigen-sdk/official/ui'
   import type { PageProps } from 'eigen-sdk/official/ui/types'
   import { designApi, type DesignApi } from '../../../design/design-api'
-  import { canvasOf, colorCode, drawn, fontNameOf, layoutCanvas, layoutEmail, partPreview, wordsFor } from '../../../design/view'
+  import { canvasOf, colorLabel, drawn, fontNameOf, layoutCanvas, layoutEmail, partPreview, wordsFor } from '../../../design/view'
   import { socialFormat, type SocialFormatId } from '../../../social/types'
   import Frame from '../../../ui/design/frame.svelte'
   import { formatTabs } from '../../../ui/design/labels'
@@ -131,7 +131,7 @@
         <Card.Content>
           <ul class="grid gap-x-6 gap-y-4 @xl:grid-cols-2 @3xl:grid-cols-3">
             {#each view.design.colors as color (color.id)}
-              {@const code = colorCode(view, color.value)}
+              {@const code = colorLabel(view, color.value)}
               <li class="flex items-center gap-3">
                 <Swatch value={color.value} cssVars={view.cssVars} />
                 <div class="flex min-w-0 flex-col">

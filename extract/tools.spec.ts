@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { InMemoryBrandStore } from '../store'
-import { bindTestHost, TestActivations, TestToolRegistry } from 'eigen-sdk/official/test-kernel'
+import { bindTestHost, TestActivations, TestLlmNotConfiguredError, TestToolRegistry } from 'eigen-sdk/official/test-kernel'
 import type { ToolContext } from 'eigen-sdk/official'
 import { expandSeeds } from '../style-format/expand'
 import { validSeeds } from '../style-format/seeds.spec'
@@ -8,7 +8,10 @@ import { BrowserUnavailableError } from './capture-errors'
 import { GuideUploadError } from './guide'
 import { InMemoryBrandExtractionStore, type BrandExtractionStore } from './store'
 import type { CANDIDATE_LABELS, ProposedCandidate } from './propose'
-import { createBrandExtractTools, type BrandExtractToolDeps, type ProposeGuideStep, type ProposeStep } from './tools'
+import type { GuideDecide } from '../guide/review'
+import type { SiteReadDeps } from './site/read'
+import { createBrandExtractTools, type BrandExtractToolDeps, type ProposeGuideStep } from './tools'
+import { measuredSite } from './site/fixture'
 
 // toolError / humanDecisionRequired throw the SDK host's refusal: the test host's (code on the error).
 bindTestHost()
@@ -31,6 +34,7 @@ function fakeCapture() {
       title: 'Captured Site',
       colorCensus: [{ color: '#22e876', count: 5 }],
     },
+    measure: measuredSite(),
     screenshotB64: 'c2hvdA==',
     title: 'Captured Site',
     ...(url ? {} : {}),
@@ -48,8 +52,15 @@ function proposedCandidates(): ProposedCandidate[] {
   return [candidate('Color-led'), { label: 'Type-led', error: 'invalid json' }, candidate('Structure-led')]
 }
 
-function fakePropose() {
-  return vi.fn<ProposeStep>(async () => proposedCandidates())
+/** The decision model's part: every piece of the fixture gets its job. */
+const JOBS: Record<string, string> = { '#000000': 'main', '#efefef': 'box', '#ffc800': 'accent', 'button-0': 'main', 'box-0': 'tile' }
+function fakeSite(decide?: GuideDecide): SiteReadDeps {
+  const answer = (async (kind: { choices: readonly string[] }, questions: { log: Record<string, string> }[]) =>
+    questions.map((q) => {
+      const choice = JOBS[q.log.what!] ?? kind.choices.at(-1)!
+      return { choice, confidence: 1, distribution: { [choice]: 1 } }
+    })) as unknown as GuideDecide
+  return { decide: decide ?? answer, companyName: async () => 'Hofladen Winter', hasLogo: async () => false }
 }
 
 function fakeProposeGuide() {
@@ -71,10 +82,10 @@ describe('brand extraction tools', () => {
     const tools = createBrandExtractTools({
       store: new InMemoryBrandExtractionStore(),
       capture: fakeCapture(),
-      propose: fakePropose(),
     })
     expect(tools.map((t) => t.name)).toEqual([
       'brand.extract_start',
+      'brand.extract_read',
       'brand.extract_guide_start',
       'brand.extract_propose',
       'brand.extract_judge',
@@ -83,6 +94,7 @@ describe('brand extraction tools', () => {
     ])
     const byName = new Map(tools.map((t) => [t.name, t]))
     expect(byName.get('brand.extract_start')!.auditClass).toBe('external')
+    expect(byName.get('brand.extract_read')!.auditClass).toBe('external')
     expect(byName.get('brand.extract_guide_start')!.auditClass).toBe('mutate')
     expect(byName.get('brand.extract_propose')!.auditClass).toBe('external')
     expect(byName.get('brand.extract_judge')!.auditClass).toBe('mutate')
@@ -147,7 +159,7 @@ describe('brand extraction tools', () => {
   it('judge/accept mutations are human-only too', async () => {
     const { store, registry, activations } = wiredRegistry({ capture: fakeCapture() })
     await activations.set('brand', true)
-    const session = await store.createSession({ url: 'https://example.com', title: 'x' })
+    const session = await store.createSession({ url: 'https://example.com', title: 'x', measured: measuredSite() })
     for (const [tool, input] of [
       ['brand.extract_judge', { sessionId: session.id, round: 0, chosen: null }],
       ['brand.extract_accept', { sessionId: session.id, name: 'x' }],
@@ -158,66 +170,41 @@ describe('brand extraction tools', () => {
     }
   })
 
-  it('the full judge loop runs through the registry: start -> propose -> judge -> accept', async () => {
-    const propose = fakePropose()
-    const { store, registry, activations, brand } = wiredRegistry({
-      capture: fakeCapture(),
-      propose,
-    })
+  it('a website is read into one style and becomes a draft without what was left out', async () => {
+    const { store, registry, activations, brand } = wiredRegistry({ capture: fakeCapture(), site: fakeSite() })
     await activations.set('brand', true)
+    const { sessionId } = (await registry.execute('brand.extract_start', { url: 'https://example.com' }, humanAdmin)) as { sessionId: string }
 
-    const started = (await registry.execute(
-      'brand.extract_start',
-      { url: 'https://example.com' },
-      humanAdmin,
-    )) as { sessionId: string }
+    const read = (await registry.execute('brand.extract_read', { sessionId }, humanAdmin)) as { found: { cssVars: Record<string, string> } }
+    expect(read.found.cssVars).toMatchObject({ '--primary': '#000000', '--accent': '#ffc800' })
+    expect(await store.getFound(sessionId)).toEqual(read.found)
 
-    const proposed = (await registry.execute(
-      'brand.extract_propose',
-      { sessionId: started.sessionId },
-      humanAdmin,
-    )) as { round: number; candidates: Array<{ label: string }> }
-    expect(proposed.round).toBe(1)
-    expect(proposed.candidates.map((c) => c.label)).toEqual([
-      'Color-led',
-      'Type-led',
-      'Structure-led',
-    ])
-    expect(propose).toHaveBeenCalledTimes(1)
-
-    await registry.execute(
-      'brand.extract_judge',
-      { sessionId: started.sessionId, round: 1, chosen: 0, note: 'closest' },
-      humanAdmin,
-    )
-
-    const accepted = (await registry.execute(
-      'brand.extract_accept',
-      { sessionId: started.sessionId, name: 'Kindred web' },
-      humanAdmin,
-    )) as { stagedId: string; setId: string; corpusItem: { id: string; cssVars: Record<string, string>; provenance: { source: string } } }
-    expect(accepted.corpusItem.provenance.source).toBe('extraction')
-
-    // The look is a draft brand style now, ready to adapt; the style in use is untouched.
-    expect(await brand.getVisualSet(accepted.setId)).toMatchObject({
-      name: 'Kindred web',
-      status: 'draft',
-      pickedItemIds: [accepted.corpusItem.id],
-      cssVars: accepted.corpusItem.cssVars,
-    })
+    const { setId } = (await registry.execute('brand.extract_accept', { sessionId, name: 'Hofladen', without: ['marker'] }, humanAdmin)) as { setId: string }
+    const draft = (await brand.getVisualSet(setId))!
+    expect(draft).toMatchObject({ name: 'Hofladen', status: 'draft', cssVars: read.found.cssVars })
+    expect(draft.design!.parts.map((p) => p.id)).toEqual(['logo', 'pill', 'tile', 'tile-accent'])
     expect(await brand.findActiveVisualSet()).toBeNull()
-
-    const session = await store.requireSession(started.sessionId)
-    expect(session.status).toBe('accepted')
+    expect((await store.requireSession(sessionId)).status).toBe('accepted')
+    await expect(registry.execute('brand.extract_accept', { sessionId, name: 'Again' }, humanAdmin)).rejects.toMatchObject({ code: 'closed' })
   })
 
-  it('extract_accept fails loud without a judged round', async () => {
-    const { store, registry, activations } = wiredRegistry({ capture: fakeCapture() })
+  it('says plainly when no AI is connected, and keeps the measured site', async () => {
+    const decide = vi.fn(async () => {
+      throw new TestLlmNotConfiguredError('no slot')
+    }) as unknown as GuideDecide
+    const { store, registry, activations } = wiredRegistry({ site: fakeSite(decide) })
     await activations.set('brand', true)
-    const session = await store.createSession({ url: 'https://example.com', title: 'x' })
-    await expect(
-      registry.execute('brand.extract_accept', { sessionId: session.id, name: 'x' }, humanAdmin),
-    ).rejects.toThrow(/no judged round/)
+    const session = await sessionFixture(store)
+    await expect(registry.execute('brand.extract_read', { sessionId: session.id }, humanAdmin)).rejects.toMatchObject({ code: 'no_ai' })
+    expect(await store.getMeasured(session.id)).not.toBeNull()
+  })
+
+  it('a website can’t be taken before it was read, and is not suggested in rounds', async () => {
+    const { store, registry, activations } = wiredRegistry()
+    await activations.set('brand', true)
+    const session = await sessionFixture(store)
+    await expect(registry.execute('brand.extract_accept', { sessionId: session.id, name: 'x' }, humanAdmin)).rejects.toMatchObject({ code: 'not_read' })
+    await expect(registry.execute('brand.extract_propose', { sessionId: session.id }, humanAdmin)).rejects.toMatchObject({ code: 'not_read' })
   })
 
   it('extract_session_get returns rounds (agents may read) and fails loud on unknown ids', async () => {
@@ -238,31 +225,6 @@ describe('brand extraction tools', () => {
         agentPrincipal,
       ),
     ).rejects.toThrow(/unknown brand extraction session/)
-  })
-
-  it('propose carries the judge feedback of prior rounds into the next gateway call', async () => {
-    const propose = fakePropose()
-    const { registry, activations } = wiredRegistry({
-      capture: fakeCapture(),
-      propose,
-    })
-    await activations.set('brand', true)
-    const started = (await registry.execute(
-      'brand.extract_start',
-      { url: 'https://example.com' },
-      humanAdmin,
-    )) as { sessionId: string }
-    await registry.execute('brand.extract_propose', { sessionId: started.sessionId }, humanAdmin)
-    await registry.execute(
-      'brand.extract_judge',
-      { sessionId: started.sessionId, round: 1, chosen: null, note: 'too muted' },
-      humanAdmin,
-    )
-    await registry.execute('brand.extract_propose', { sessionId: started.sessionId }, humanAdmin)
-    const secondRoundInputs = propose.mock.calls[1][0]
-    expect(secondRoundInputs.priorRounds).toHaveLength(1)
-    expect(secondRoundInputs.priorRounds[0].verdict).toEqual({ chosen: null, note: 'too muted' })
-    expect(secondRoundInputs.userId).toBe('owner-1')
   })
 })
 
@@ -339,9 +301,8 @@ describe('brand guide upload tools', () => {
   })
 
   it('propose on a guide session reads the guide (not a digest) and feeds back prior verdicts', async () => {
-    const propose = fakePropose()
     const proposeGuide = fakeProposeGuide()
-    const { store, registry, activations } = wiredRegistry({ propose, proposeGuide })
+    const { store, registry, activations } = wiredRegistry({ proposeGuide })
     await activations.set('brand', true)
     const started = (await registry.execute(
       'brand.extract_guide_start',
@@ -357,7 +318,6 @@ describe('brand guide upload tools', () => {
       round: number
     }
     expect(first.round).toBe(1)
-    expect(propose).not.toHaveBeenCalled()
     expect(proposeGuide).toHaveBeenCalledWith({
       userId: 'owner-1',
       guide: { filename: 'board.png', mime: 'image/png', sizeBytes: 16, base64: PNG_B64 },
@@ -437,7 +397,7 @@ describe('brand guide upload tools', () => {
 })
 
 async function sessionFixture(store: BrandExtractionStore) {
-  const session = await store.createSession({ url: 'https://example.com', title: 'Example' })
+  const session = await store.createSession({ url: 'https://example.com', title: 'Example', measured: measuredSite() })
   await store.createRound({
     sessionId: session.id,
     round: 0,

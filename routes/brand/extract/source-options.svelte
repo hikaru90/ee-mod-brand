@@ -52,7 +52,7 @@
         bind:value={url}
       />
       <Button disabled={busy || url.trim().length === 0} onclick={() => oncapture(url.trim())}>
-        {busy ? m.brand_extract_working() : m.brand_extract_capture_propose()}
+        {busy ? m.brand_extract_working() : m.brand_extract_read()}
       </Button>
     </div>
     {#if captureError}
