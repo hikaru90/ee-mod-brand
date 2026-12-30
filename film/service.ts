@@ -7,7 +7,7 @@ import { designFamilies } from '../design/document'
 import type { PieceFiles } from '../design/render'
 import { DesignError } from '../design/types'
 import { materialFileName } from '../material/export'
-import { localizeError, said, say } from '../said'
+import { said, saidOf, say } from '../said'
 import type { SocialMediaService } from '../social/media'
 import type { SocialNetwork, SocialPost } from '../social/types'
 import type { SocialPostStore } from '../social/store'
@@ -208,8 +208,10 @@ export function createFilmService(deps: FilmDeps) {
       return await store.setRender(render.id, { status: 'done', progress: 1, postId: post.id })
     } catch (err) {
       console.error(`[brand] the film ${stored.id} could not be finished`, err)
-      const known = err instanceof DesignError
-      return await store.setRender(render.id, { status: 'failed', problem: known ? localizeError(err, input.locale).message : say(said('brand_film_render_failed'), input.locale) })
+      // A server whose browser writes no video never will: trying again is no advice there.
+      const why = saidOf(err)
+      const problem = why?.key === 'brand_ds_no_video' ? said('brand_film_no_video') : (why ?? said('brand_film_render_failed'))
+      return await store.setRender(render.id, { status: 'failed', problem: say(problem, input.locale) })
     } finally {
       await deps.changed()
     }

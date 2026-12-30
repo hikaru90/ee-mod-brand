@@ -3,6 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import type { ToolContext } from 'eigen-sdk/official'
 import { bindTestHost, TestActivations, testBrainPrincipal, TestToolRegistry } from 'eigen-sdk/official/test-kernel'
 import { testDesign } from '../design/fixture'
+import { DesignError } from '../design/types'
+import { said } from '../said'
 import { createSocialMediaService } from '../social/media'
 import { InMemorySocialPostStore } from '../social/store'
 import { createFilmService } from './service'
@@ -10,7 +12,7 @@ import { RATE, stereo } from './sound/dsp'
 import { writeWav } from './sound/wav'
 import { InMemoryFilmStore } from './store'
 import { createBrandFilmTools } from './tools'
-import type { Film, FilmFile, SoundKit } from './types'
+import type { Film, FilmFile, FilmRender, SoundKit } from './types'
 
 bindTestHost()
 
@@ -29,13 +31,14 @@ async function wired() {
     remove: async (sha: string) => void bytes.delete(sha),
   }
   const posts = new InMemorySocialPostStore()
+  const browser = vi.fn()
   const at = { set: { id: 'a', name: 'Our look', cssVars: {} }, design: testDesign(), own: true }
   const service = createFilmService({
     store: new InMemoryFilmStore(),
     blobs: async () => ({ blobs, maxUploadBytes: 1_000_000 }),
     design: { required: async () => at, assetUrls: async () => () => null } as never,
     fontCss: async () => '',
-    withBrowser: vi.fn(),
+    withBrowser: browser as never,
     engine: vi.fn(),
     posts,
     media: async () => createSocialMediaService({ posts, blobs, maxUploadBytes: 1_000_000 }),
@@ -46,7 +49,7 @@ async function wired() {
   const registry = new TestToolRegistry({ activations })
   for (const d of createBrandFilmTools({ service: () => service })) registry.register(d)
   const run = <T>(name: string, input: unknown = {}) => registry.execute(name, input, ctx) as Promise<T>
-  return { run, bytes }
+  return { run, bytes, browser }
 }
 const tone = (hz: number) => {
   const s = stereo(RATE)
@@ -113,6 +116,19 @@ describe('brand film tools', () => {
     await run('brand.film_edit', { filmId, version, ops: [{ do: 'remove_music', music: 0 }] })
     await run('brand.film_file_remove', { fileId: song.id })
     expect(bytes.size).toBe(0)
+  })
+
+  it('a film that cannot be finished says why, and only advises another try where one can help', async () => {
+    const { run, browser } = await wired()
+    const { filmId } = await run<Changed>('brand.film_create', { name: 'First' })
+    const finish = async (err: Error) => {
+      browser.mockRejectedValueOnce(err)
+      return (await run<{ render: FilmRender }>('brand.film_render', { filmId, wait: true })).render
+    }
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    expect(await finish(new DesignError('unavailable', said('brand_ds_no_video')))).toMatchObject({ status: 'failed', problem: expect.stringMatching(/can’t write videos/) })
+    expect(await finish(new Error('boom'))).toMatchObject({ status: 'failed', problem: expect.stringMatching(/Try again/) })
+    vi.restoreAllMocks()
   })
 
   it('a sound a film needs cannot leave the kit; another can', async () => {
