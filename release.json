@@ -1,6 +1,6 @@
 {
   "id": "brand",
-  "version": "1.10.0",
+  "version": "1.10.1",
   "coreApi": "^1.26.0",
   "mounts": [
     {

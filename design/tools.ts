@@ -71,8 +71,8 @@ const saveInput = z
   })
   .strict()
 const assetIdInput = z.object({ assetId: z.string().uuid() }).strict()
-/** A logo or picture by its name, a font by its file's id. */
-const assetNameInput = z.object({ name: z.string().regex(/^[a-z0-9][a-z0-9-]{0,39}$/, 'a name in lower-case letters, digits and dashes, or a font file’s id') }).strict()
+/** A logo or picture by its name, a font by its file's id. A check, not a pattern in the schema: the contract reads a changed pattern as narrowed. */
+const assetNameInput = z.object({ name: z.string().refine((v) => /^[a-z0-9][a-z0-9-]{0,39}$/.test(v), 'a name in lower-case letters, digits and dashes, or a font file’s id') }).strict()
 const postInput = z
   .object({
     postId: z.string().uuid().optional(),

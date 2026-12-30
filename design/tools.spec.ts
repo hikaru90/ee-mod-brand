@@ -78,6 +78,7 @@ describe('brand design tools', () => {
     await run('brand.design_asset_add', { kind: 'logo', name: 'mark', dataB64: png })
     await expect(run('brand.design_asset_get', { name: 'mark' })).resolves.toEqual({ name: 'mark', image: { mime: 'image/png', dataB64: png } })
     await expect(run('brand.design_asset_get', { name: 'gone' })).rejects.toThrow()
+    await expect(run('brand.design_asset_get', { name: 'Not A Name' })).rejects.toThrow()
   })
 
   it('hands out a font file by its id, for a mail to name', async () => {
