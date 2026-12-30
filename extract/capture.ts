@@ -68,7 +68,7 @@ export async function captureSite(rawUrl: string, deps: CaptureDeps = {}): Promi
   const browser = await chromium.launch({ headless: true, executablePath })
   try {
     const page = await browser.newPage({
-      viewport: { width: VIEWPORT_WIDTH, height: 800 },
+      viewport: { width: VIEWPORT_WIDTH, height: 900 },
       // A logo that is no drawing is photographed, big enough for a post.
       deviceScaleFactor: 3,
     })

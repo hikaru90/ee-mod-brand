@@ -47,7 +47,13 @@
   const site = $derived(data.initial?.site ?? null)
   const isSite = $derived(data.initial?.session.source === 'url')
   const taken = $derived(data.initial?.session.status === 'accepted')
-  const host = $derived(sessionUrl ? new URL(sessionUrl).hostname.replace(/^www\./, '') : '')
+  /** A website's session is what the server says it is; only a brand guide's rounds are kept here. */
+  const shown = $derived({
+    title: data.initial?.session.title ?? sessionTitle,
+    url: data.initial?.session.url ?? sessionUrl,
+    screenshotB64: data.initial?.screenshotB64 || screenshotB64,
+  })
+  const host = $derived(data.initial?.session.url ? new URL(data.initial.session.url).hostname.replace(/^www\./, '') : '')
   let error = $state<ShownError | null>(null)
 
   const candidateCount = $derived(candidates.filter((c) => !c.error).length)
@@ -131,9 +137,6 @@
       const result = await post('/api/brand/extract/start', { url })
       sessionId = String(result.sessionId)
       await goto(resolve(`/brand/extract?session=${sessionId}` as '/brand'), { replaceState: true })
-      sessionUrl = data.initial?.session.url ?? url
-      sessionTitle = data.initial?.session.title ?? ''
-      screenshotB64 = data.initial?.screenshotB64 ?? ''
       await read()
     } catch (err) {
       if (err instanceof PlainError && sessionId === '') captureError = err.shown
@@ -278,8 +281,8 @@
         onupload={(file) => void startFromGuide(file)}
       />
     {:else}
-      {#if sessionTitle || sessionUrl}
-        <Text as="p" size="small" tone="muted">{[sessionTitle, sessionUrl].filter(Boolean).join(' · ')}</Text>
+      {#if shown.title || shown.url}
+        <Text as="p" size="small" tone="muted">{[shown.title, shown.url].filter(Boolean).join(' · ')}</Text>
       {/if}
 
       {#if step}
@@ -358,13 +361,13 @@
         </section>
       {/if}
 
-      {#if screenshotB64}
+      {#if shown.screenshotB64}
         <section class="flex flex-col gap-2">
           <Heading level={3}>{m.brand_extract_live_capture()}</Heading>
           <img
             class="w-full max-w-3xl rounded-xl border border-border"
             alt={m.brand_extract_captured_site()}
-            src={`data:image/jpeg;base64,${screenshotB64}`}
+            src={`data:image/jpeg;base64,${shown.screenshotB64}`}
           />
         </section>
       {/if}

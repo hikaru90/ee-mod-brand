@@ -2,7 +2,7 @@
   import { Button, Card, Heading, Input, Label, PillTabs, Text, uiLocale } from 'eigen-sdk/official/ui'
   import Undo from '@lucide/svelte/icons/undo-2'
   import X from '@lucide/svelte/icons/x'
-  import { colorLabel, drawn, fontNameOf, layoutCanvas, partPreview, wordsFor, type DesignView } from '../../../design/view'
+  import { colorLabel, drawn, fontNameOf, layoutCanvas, partPreview, type DesignView } from '../../../design/view'
   import { KEPT, leaveOut } from '../../../extract/site/build'
   import type { SiteStyle } from '../../../extract/site/types'
   import { socialFormat, type SocialFormatId } from '../../../social/types'
@@ -61,6 +61,12 @@
   const parts = $derived(style.design.parts.filter((p) => p.id !== 'logo' && !/-icon-\d+$/.test(p.id)))
   /** The logo in the light letters of dark areas; a picture of a logo has its colours already. */
   const onDark = $derived(Object.keys(style.pictures).length === 0 ? { ...view, design: { ...style.design, css: `${style.design.css}\n.canvas{color:var(--primary-foreground)}` } } : null)
+  /** Each text size shows the kind of words it is for: a headline, a paragraph, a button. */
+  const statement = $derived(style.design.layouts.find((l) => l.id === 'statement')?.slots ?? [])
+  const wordsOf = (id: string) =>
+    (id === 'label' ? style.design.parts.find((p) => p.id === 'pill')?.slots[0] : statement.find((s) => s.id === (id === 'text' ? 'text' : 'headline')))?.sample ?? ''
+  /** Tall parts get the room they need. */
+  const TALL: Record<string, string> = { highlight: 'min-h-80', dark: 'min-h-72' }
   const nameOf = (id: string) => found.design.colors.find((c) => c.id === id)?.name ?? found.design.parts.find((p) => p.id === id)?.name ?? id
   const px = (n: number) => `${n} px`
   const shape = $derived([
@@ -153,9 +159,9 @@
     <Card.Root>
       <Card.Content>
         <ul class="grid gap-x-8 gap-y-6 @3xl:grid-cols-2">
-          {#each style.design.type as type, i (type.id)}
+          {#each style.design.type as type (type.id)}
             <li class="flex min-w-0 flex-col gap-2">
-              <TypeSample {type} cssVars={view.cssVars} words={wordsFor(style.design, i)} />
+              <TypeSample {type} cssVars={view.cssVars} words={wordsOf(type.id)} />
               <Text as="p" size="small" tone="muted">{type.name}: {fontNameOf(view, type.font)}. {type.use}</Text>
             </li>
           {/each}
@@ -170,7 +176,7 @@
       {#each parts as part (part.id)}
         {@const picture = drawn(() => partPreview(view, part), uiLocale())}
         <li class="flex flex-col overflow-hidden rounded-xl border border-border bg-card {part.id === 'highlight' ? '@xl:row-span-2' : ''}">
-          <div class="border-b border-border {part.id === 'highlight' ? 'min-h-80 flex-1' : 'h-52'}" style:background={view.cssVars['--background']}>
+          <div class="border-b border-border flex-1 {TALL[part.id] ?? 'min-h-52'}" style:background={view.cssVars['--background']}>
             {#if picture.html}<Frame html={picture.html} title={part.name} class="h-full" />{/if}
           </div>
           <div class="flex items-center gap-3 p-4">
