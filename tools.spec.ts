@@ -82,6 +82,12 @@ describe('createBrandTools', () => {
       'brand.design_render',
       'brand.design_asset_list',
       'brand.design_asset_get',
+      'brand.film_list',
+      'brand.film_get',
+      'brand.film_look',
+      'brand.film_package',
+      'brand.film_file_list',
+      'brand.sound_get',
     ]
     const externals = ['brand.extract_start', 'brand.extract_read', 'brand.extract_propose']
     for (const descriptor of tools) {
@@ -93,8 +99,8 @@ describe('createBrandTools', () => {
 
   it('restricts guideline mutations to the admin role (G8)', () => {
     for (const descriptor of tools) {
-      if (descriptor.name.startsWith('brand.social_') || descriptor.name.startsWith('brand.material_')) {
-        // Social posts and material are working content, not guidelines: every member (and the brain as them) makes them.
+      if (['brand.social_', 'brand.material_', 'brand.film_'].some((area) => descriptor.name.startsWith(area))) {
+        // Social posts, material and films are working content, not guidelines: every member (and the brain as them) makes them.
         expect(descriptor.permission.roles).toEqual(['admin', 'member', 'agent'])
       } else if (
         [
@@ -105,6 +111,7 @@ describe('createBrandTools', () => {
           'brand.design_render',
           'brand.design_asset_list',
           'brand.design_asset_get',
+          'brand.sound_get',
         ].includes(descriptor.name)
       ) {
         // Everyone writes for the company, so everyone reads its guideline, personas and design system.

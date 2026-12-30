@@ -16,6 +16,8 @@ export const FILM_FPS = 30
 /** Goes up whenever the same document would look or sound different; a finished film names the one it was made with. */
 export const FILM_ENGINE = 1
 export const FILM_MAX_SECONDS = 90
+/** The longest clip or piece of music a film file may be. */
+export const FILM_FILE_MAX_SECONDS = 600
 
 const beats = z.number().min(0).max(400)
 const level = z.number().min(-60).max(12)
@@ -46,7 +48,7 @@ export const kitSoundSchema = z
   .strict()
 export type KitSound = z.infer<typeof kitSoundSchema>
 
-export const MOVE_KINDS = ['rise', 'pop', 'fade', 'draw', 'wipe', 'type'] as const
+export const MOVE_KINDS = ['rise', 'pop', 'fade', 'draw', 'wipe', 'type', 'leave', 'track'] as const
 export type MoveKind = (typeof MOVE_KINDS)[number]
 
 export const soundKitSchema = z
@@ -62,7 +64,19 @@ export const soundKitSchema = z
   .strict()
 export type SoundKit = z.infer<typeof soundKitSchema>
 
-export const moveSchema = z
+/** One stop of a free movement: where (0 = its start, 1 = its end) and how far from its place, in pixels on a 1080 wide canvas. */
+export const trackFrameSchema = z
+  .object({
+    at: z.number().min(0).max(1),
+    x: z.number().min(-4000).max(4000).default(0),
+    y: z.number().min(-4000).max(4000).default(0),
+    scale: z.number().min(0).max(20).default(1),
+    rotate: z.number().min(-3600).max(3600).default(0),
+    opacity: z.number().min(0).max(1).default(1),
+  })
+  .strict()
+
+const moveFields = z
   .object({
     /** The part that moves (its id in the design system), or a CSS class inside the picture (".l2"). */
     target: z.string().regex(/^(\.[a-zA-Z][\w-]*|[a-z][a-z0-9-]*)$/),
@@ -76,16 +90,57 @@ export const moveSchema = z
     /** Another sound of the kit, or null for none. */
     sound: designIdSchema.nullable().optional(),
     db: level.default(0),
+    /** Only for `track`: the stops of a movement no other kind covers. */
+    frames: z.array(trackFrameSchema).min(2).max(24).optional(),
   })
   .strict()
+export const moveSchema = moveFields.refine((m) => (m.kind === 'track') === (m.frames !== undefined), { message: 'a track needs its frames, and only a track has them', path: ['frames'] })
 export type Move = z.infer<typeof moveSchema>
 
+/** What a cut shows: a layout or HTML of the design system, a clip or picture of the film library, or a card that says what is still to be shot. */
+const filePictureSchema = z
+  .object({
+    /** The clip or picture, by its name in the film library. */
+    file: designIdSchema,
+    /** Seconds into the clip. */
+    from: z.number().min(0).max(FILM_FILE_MAX_SECONDS).default(0),
+    /** The clip's own sound (a voice); null = silent. */
+    db: level.nullable().default(0),
+    fit: z.enum(['cover', 'contain']).default('cover'),
+    /** A slow push over the whole cut. */
+    drift: z.enum(['none', 'in', 'out']).default('none'),
+    /** Something of the design system on top of it. */
+    over: slideSchema.optional(),
+  })
+  .strict()
+export const NOTE_MAX = 400
+export const pictureSchema = z.union([...slideSchema.options, filePictureSchema, z.object({ note: z.string().trim().min(1).max(NOTE_MAX) }).strict()])
+export type Picture = z.infer<typeof pictureSchema>
+export type FilePicture = z.infer<typeof filePictureSchema>
+
 export const cutSchema = z
-  .object({ id: designIdSchema, beats: z.number().min(0.25).max(128), slide: slideSchema, moves: z.array(moveSchema).max(60).default([]), /** false: no sound on this cut. */ sound: z.boolean().default(true) })
+  .object({ id: designIdSchema, beats: z.number().min(0.25).max(128), slide: pictureSchema, moves: z.array(moveSchema).max(60).default([]), /** false: no sound on this cut. */ sound: z.boolean().default(true) })
   .strict()
 export type Cut = z.infer<typeof cutSchema>
 
-/** A bed played from numbers: chords held for `beats` each. A piece of music from a file comes with the asset library. */
+/** A stretch of a music file. */
+export const musicSchema = z
+  .object({
+    file: designIdSchema,
+    /** Seconds into the file. */
+    from: z.number().min(0).max(FILM_FILE_MAX_SECONDS).default(0),
+    /** Beats into the film. */
+    at: beats.default(0),
+    /** How many beats it plays; left out: to the end. */
+    beats: z.number().min(0.25).max(400).optional(),
+    db: level.default(-6),
+    fadeIn: z.number().min(0).max(20).default(0.05),
+    fadeOut: z.number().min(0).max(20).default(1),
+  })
+  .strict()
+export type Music = z.infer<typeof musicSchema>
+
+/** A bed played from numbers: chords held for `beats` each. */
 export const bedSchema = z
   .object({
     chords: z.array(z.object({ beats: z.number().min(0.5).max(64), notes: z.array(z.number().int().min(-48).max(24)).min(1).max(6) }).strict()).min(1).max(64),
@@ -95,6 +150,8 @@ export const bedSchema = z
   })
   .strict()
 
+export const cueSchema = z.object({ sound: designIdSchema, at: beats, db: level.default(0) }).strict()
+
 export const filmSchema = z
   .object({
     version: z.literal(1),
@@ -103,13 +160,38 @@ export const filmSchema = z
     bpm: z.number().min(40).max(200),
     /** Everything that varies (a key is never struck twice the same way) comes from this number. */
     seed: z.number().int().min(0).max(2 ** 31 - 1),
-    cuts: z.array(cutSchema).min(1).max(60),
+    cuts: z.array(cutSchema).min(1).max(60).refine((l) => new Set(l.map((c) => c.id)).size === l.length, 'each cut id once'),
     bed: bedSchema.nullable().default(null),
+    music: z.array(musicSchema).max(12).default([]),
     /** Sounds placed by hand, in beats from the start of the film. */
-    cues: z.array(z.object({ sound: designIdSchema, at: beats, db: level.default(0) }).strict()).max(200).default([]),
+    cues: z.array(cueSchema).max(200).default([]),
     /** Loudness the finished film is brought to; the networks turn louder films down. */
     lufs: z.number().min(-30).max(-9).default(-14),
   })
   .strict()
 export type Film = z.infer<typeof filmSchema>
 export type FilmInput = z.input<typeof filmSchema>
+
+/** The clips, pictures and music a film uses, by name. */
+export const filesOf = (film: Film): string[] => [...new Set([...film.cuts.flatMap((c) => ('file' in c.slide ? [c.slide.file] : [])), ...film.music.map((m) => m.file)])]
+
+export const FILM_FILE_KINDS = ['clip', 'picture', 'music'] as const
+export type FilmFileKind = (typeof FILM_FILE_KINDS)[number]
+export type FilmFile = {
+  id: string
+  kind: FilmFileKind
+  name: string
+  /** Who shot or made it and what it may be used for. */
+  source: string
+  seconds: number | null
+  width: number | null
+  height: number | null
+  /** It has a sound of its own. */
+  hasSound: boolean
+  size: number
+  createdAt: string
+}
+export type FilmActor = { kind: 'user' | 'agent'; id: string }
+export type StoredFilm = { id: string; version: number; film: Film; createdBy: string; createdByKind: FilmActor['kind']; createdAt: string; updatedAt: string; archivedAt: string | null }
+export type FilmRenderStatus = 'waiting' | 'drawing' | 'done' | 'failed'
+export type FilmRender = { id: string; filmId: string; version: number; status: FilmRenderStatus; progress: number; engine: number; postId: string | null; problem: string | null; createdAt: string; finishedAt: string | null }

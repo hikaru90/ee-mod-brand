@@ -32,8 +32,22 @@ export async function videoPiece(html: string, size: RenderSize, seconds: number
   }
 }
 
-/** Steps every movement of an open page through `count` frames and encodes them. */
-export async function encodeFrames(page: Page, size: RenderSize, count: number, fps: number, browser: Browser): Promise<EncodedFilm> {
+/** Sets every movement on the page to one moment. */
+const everyMovement = (page: Page, ms: number) =>
+  page.evaluate((at) => {
+    for (const a of document.getAnimations()) a.currentTime = at
+  }, ms)
+
+/** Steps an open page through `count` frames and encodes them. */
+export async function encodeFrames(
+  page: Page,
+  size: RenderSize,
+  count: number,
+  fps: number,
+  browser: Browser,
+  show: (page: Page, ms: number) => Promise<unknown> = everyMovement,
+  drawn: (frames: number) => void = () => {},
+): Promise<EncodedFilm> {
   const { page: encoder } = await openPiece(browser, '<!doctype html><title>encoder</title>', { width: 64, height: 64 })
   try {
     const codec = await encoder.evaluate(
@@ -74,9 +88,7 @@ export async function encodeFrames(page: Page, size: RenderSize, count: number, 
     )
 
     for (let i = 0; i < count; i++) {
-      await page.evaluate((ms) => {
-        for (const a of document.getAnimations()) a.currentTime = ms
-      }, (i * 1000) / fps)
+      await show(page, (i * 1000) / fps)
       const shot = await page.screenshot({ type: 'jpeg', quality: 95, clip: { x: 0, y: 0, ...size } })
       await encoder.evaluate(
         async ({ data, i, fps }) => {
@@ -91,6 +103,7 @@ export async function encodeFrames(page: Page, size: RenderSize, count: number, 
         },
         { data: shot.toString('base64'), i, fps },
       )
+      drawn(i + 1)
     }
     const film = await encoder.evaluate(async () => {
       const { enc, state } = (window as unknown as { film: { enc: VideoEncoder; state: { chunks: { data: string; key: boolean }[]; avcC: string; error: string } } }).film

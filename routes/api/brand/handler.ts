@@ -5,7 +5,7 @@ import { pageHost, pageRefusal, toolErrorCode, type ReaderRequestEvent } from 'e
 import { DesignError } from '../../../design/types'
 import { GuideError } from '../../../guide/types'
 import { SocialPostError } from '../../../social/types'
-import { tr } from '../../../server/say'
+import { forReader, tr } from '../../../server/say'
 
 const GUIDE_STATUS: Record<GuideError['code'], number> = { invalid: 400, forbidden: 403, not_found: 404, unavailable: 503, upstream: 502 }
 /** Brand's own refusals with a plain sentence (the guideline's, the design system's, the social posts'). */
@@ -71,6 +71,24 @@ export async function executeBrandTool(
       nextSteps: [`${name} failed with an error the brand tools do not map; \`agent.cause\` holds it. Find where it is thrown and either fix it or map it to a GuideError with a plain sentence.`],
     })
     return json({ message: report.error, ...report }, { status: 500 })
+  }
+}
+
+/** A route that answers with bytes or takes a form: the same refusals as a tool's, in the reader's language. */
+export async function brandJson(reader: ReaderRequestEvent, attempted: string, run: () => Promise<Response>): Promise<Response> {
+  try {
+    return await run()
+  } catch (err) {
+    if (err instanceof z.ZodError) {
+      const issue = err.issues[0]
+      const sentence = `${issue?.path.join('.') ?? ''}: ${issue?.message ?? 'Invalid input'}`
+      return json({ message: sentence, ...pageRefusal(sentence, { attempted, cause: sentence }) }, { status: 400 })
+    }
+    const refused = refusalStatus(err)
+    if (refused === null) throw err
+    await forReader(reader, err)
+    const { message } = err as Error
+    return json({ message, ...pageHost().errorReport(err, { attempted, plain: () => message }) }, { status: refused })
   }
 }
 

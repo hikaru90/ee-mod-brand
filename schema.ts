@@ -9,6 +9,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   real,
   text,
   timestamp,
@@ -17,6 +18,7 @@ import {
   uuid,
 } from 'drizzle-orm/pg-core'
 import type { PersonaContent } from './personas/types'
+import type { Film, SoundKit } from './film/types'
 
 const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
   dataType: () => 'bytea',
@@ -437,4 +439,84 @@ export const brandPersonas = pgTable('brand_personas', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
   archivedAt: timestamp('archived_at', { withTimezone: true }),
+})
+
+/** Brand › Video (migration 0005): a film as it stands; every version it had is in brand_film_versions. */
+export const brandFilms = pgTable('brand_films', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  version: integer('version').notNull().default(1),
+  film: jsonb('film').$type<Film>().notNull(),
+  createdBy: text('created_by').notNull(),
+  createdByKind: text('created_by_kind', { enum: ['user', 'agent'] }).notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  updatedAt: timestamp('updated_at', { withTimezone: true }).defaultNow().notNull(),
+  archivedAt: timestamp('archived_at', { withTimezone: true }),
+})
+
+export const brandFilmVersions = pgTable(
+  'brand_film_versions',
+  {
+    filmId: uuid('film_id')
+      .notNull()
+      .references(() => brandFilms.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    film: jsonb('film').$type<Film>().notNull(),
+    by: text('by').notNull(),
+    at: timestamp('at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.filmId, table.version] })],
+)
+
+/** One attempt at the finished film: which version, which engine, which sounds; the post it became. */
+export const brandFilmRenders = pgTable(
+  'brand_film_renders',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    filmId: uuid('film_id')
+      .notNull()
+      .references(() => brandFilms.id, { onDelete: 'cascade' }),
+    version: integer('version').notNull(),
+    status: text('status', { enum: ['waiting', 'drawing', 'done', 'failed'] }).notNull().default('waiting'),
+    progress: real('progress').notNull().default(0),
+    engine: integer('engine').notNull(),
+    kit: jsonb('kit').$type<SoundKit>().notNull(),
+    setId: uuid('set_id'),
+    postId: uuid('post_id'),
+    problem: text('problem'),
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+    finishedAt: timestamp('finished_at', { withTimezone: true }),
+  },
+  (table) => [index('brand_film_renders_film_idx').on(table.filmId, table.createdAt)],
+)
+
+/** Clips, pictures and music films are cut from. The bytes are next to the social posts' files, by their hash. */
+export const brandFilmFiles = pgTable(
+  'brand_film_files',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    kind: text('kind', { enum: ['clip', 'picture', 'music'] }).notNull(),
+    name: text('name').notNull(),
+    source: text('source').notNull(),
+    /** The picture or the clip (without its sound). */
+    mime: text('mime'),
+    sha256: text('sha256'),
+    /** Its sound as a WAV (film/sound/wav.ts). */
+    soundSha256: text('sound_sha256'),
+    seconds: real('seconds'),
+    width: integer('width'),
+    height: integer('height'),
+    size: bigint('size', { mode: 'number' }).notNull(),
+    createdBy: text('created_by').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex('brand_film_files_name').on(table.name)],
+)
+
+/** The company's sound kit; the newest row holds, the earlier ones stay. */
+export const brandSoundKits = pgTable('brand_sound_kits', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  kit: jsonb('kit').$type<SoundKit>().notNull(),
+  createdBy: text('created_by').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 })

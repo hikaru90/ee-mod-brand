@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { isDirectHuman, toolError, type ToolDescriptor, type ToolContext } from 'eigen-sdk/official'
 import { createBrandDesignTools, type BrandDesignToolDeps } from './design/tools'
 import { createBrandExtractTools, type BrandExtractToolDeps } from './extract/tools'
+import { createBrandFilmTools, type BrandFilmToolDeps } from './film/tools'
 import { createBrandGuideTools, type BrandGuideToolDeps } from './guide/tools'
 import { createBrandMaterialTools, type BrandMaterialToolDeps } from './material/tools'
 import { createBrandPersonaTools, type BrandPersonaToolDeps } from './personas/tools'
@@ -43,6 +44,8 @@ export type BrandToolDeps = {
   guide?: BrandGuideToolDeps
   /** Deps for the design system tools (store/service/files/posts seams). */
   design?: BrandDesignToolDeps
+  /** Deps for the film tools (Brand › Video). */
+  film?: BrandFilmToolDeps
   /** Deps for the persona tools (store/guideline/chat seams). */
   personas?: BrandPersonaToolDeps
 }
@@ -120,6 +123,7 @@ export function createBrandTools(deps: BrandToolDeps = {}): ToolDescriptor[] {
     ...createBrandMaterialTools({ brand: store, ...(deps.material ?? {}) }),
     ...createBrandGuideTools(deps.guide ?? {}),
     ...createBrandDesignTools({ store, ...(deps.design ?? {}) }),
+    ...createBrandFilmTools(deps.film ?? {}),
     ...createBrandPersonaTools(deps.personas ?? {}),
     {
       name: 'brand.set_create',

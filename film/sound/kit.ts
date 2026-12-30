@@ -1,3 +1,5 @@
+import type { Locale } from 'eigen-sdk/official'
+import { say } from '../../said'
 import type { SoundKit } from '../types'
 
 /** The sound kit a company has before it chooses its own: quiet things on a desk, one job each, all in one key. */
@@ -15,3 +17,21 @@ export const BASE_KIT: SoundKit = {
   cut: null,
   logo: 'done',
 }
+
+const NAMES = {
+  arrive: ['brand_sound_arrive', 'brand_sound_arrive_use'],
+  settle: ['brand_sound_settle', 'brand_sound_settle_use'],
+  line: ['brand_sound_line', 'brand_sound_line_use'],
+  marker: ['brand_sound_marker', 'brand_sound_marker_use'],
+  key: ['brand_sound_key', 'brand_sound_key_use'],
+  breath: ['brand_sound_breath', 'brand_sound_breath_use'],
+  done: ['brand_sound_done', 'brand_sound_done_use'],
+} as const
+/** The base kit with its names in someone's language; once a company changes it, the names are its own. */
+export const baseKitIn = (locale: Locale): SoundKit => ({
+  ...BASE_KIT,
+  sounds: BASE_KIT.sounds.map((sound) => {
+    const [name, use] = NAMES[sound.id as keyof typeof NAMES]
+    return { ...sound, name: say({ key: name }, locale), use: say({ key: use }, locale) }
+  }),
+})

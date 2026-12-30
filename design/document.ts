@@ -13,7 +13,7 @@ export type DesignStyle = { cssVars: Record<string, string> }
 /** The address of a named picture (a URL of this box, or a data URL); null when there is none. */
 export type AssetUrl = (name: string) => string | null
 
-const POLICY = "default-src 'none'; img-src 'self' data:; font-src 'self' data:; style-src 'unsafe-inline'"
+const POLICY = "default-src 'none'; img-src 'self' data:; media-src 'self' data:; font-src 'self' data:; style-src 'unsafe-inline'"
 export const RESET = `*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}html,body{background:transparent;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}img,svg{max-width:100%}`
 const FONT_TOKEN = { display: '--font-display', sans: '--font-sans', mono: '--font-mono' } as const
 

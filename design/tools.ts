@@ -4,6 +4,7 @@ import { actsAsMember, isDirectHuman, toolError, toolLocale, type Locale, type T
 import { guidelineMarkdown } from '../guide/text'
 import type { GuideStore } from '../guide/store'
 import { SocialPostError, SOCIAL_FORMATS, SOCIAL_NETWORKS, socialCaptionsSchema, socialDesignSchema, socialFormat, socialFormatSchema, socialNetworkSchema, socialStatusSchema, updatePostInputSchema, uploadPostFieldsSchema, type SocialActor, type SocialPost } from '../social/types'
+import type { SoundKit } from '../film/types'
 import type { SocialMediaService, UploadFile } from '../social/media'
 import type { SocialPostStore } from '../social/store'
 import { materialFileName } from '../material/export'
@@ -42,7 +43,10 @@ export type BrandDesignToolDeps = {
   guides?: () => Promise<Pick<GuideStore, 'open'>>
   posts?: () => SocialPostStore | Promise<SocialPostStore>
   media?: () => Promise<SocialMediaService>
+  sounds?: () => Promise<SoundKit>
 }
+
+const HOW_FILMS = 'A film (Brand › Video) is cut from these layouts and parts, and each movement makes one of `sounds`: start with brand.film_create, look and listen with brand.film_look.'
 
 const FORMATS = SOCIAL_FORMATS.map((f) => `${f.id} (${f.ratio}, ${f.width}×${f.height})`).join(', ')
 const slides = z.array(slideSchema).min(1).max(10)
@@ -108,6 +112,7 @@ export function createBrandDesignTools(deps: BrandDesignToolDeps = {}): ToolDesc
   const guides = deps.guides ?? (async () => (await import('../guide/tools')).liveGuideStore())
   const posts = async () => (deps.posts ? deps.posts() : (await import('../social/store')).defaultSocialPostStore())
   const media = async () => (deps.media ? deps.media() : (await import('../server/social')).liveSocial().media())
+  const sounds = deps.sounds ?? (async () => (await (await import('../film/store')).defaultFilmStore().kit()).kit)
   const open = { roles: ['admin', 'member', 'agent'] }
   const admin = { roles: ['admin'] }
 
@@ -194,6 +199,8 @@ export function createBrandDesignTools(deps: BrandDesignToolDeps = {}): ToolDesc
             voice: guide ? guidelineMarkdown(guide, locale) : null,
             pictures: files.filter((f) => f.kind !== 'font').map((f) => ({ use: `asset:${f.name}`, kind: f.kind })),
             examples: d.examples,
+            // Films are cut from the same parts; their sounds are the brand's too.
+            ...(i.for === 'post' ? { sounds: await sounds(), films: HOW_FILMS } : {}),
           }
         }),
     },

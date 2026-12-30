@@ -3,6 +3,7 @@ import { bindTestHost, TestActivations, testBrainPrincipal, TestToolRegistry } f
 import type { ToolContext } from 'eigen-sdk/official'
 import { InMemoryBrandStore } from '../store'
 import { InMemoryDesignAssetStore } from './assets'
+import { BASE_KIT } from '../film/sound/kit'
 import { testDesign } from './fixture'
 import { createDesignService, type DesignDeps } from './service'
 import { createBrandDesignTools } from './tools'
@@ -30,7 +31,7 @@ async function wired() {
   const activations = new TestActivations()
   await activations.set('brand', true)
   const registry = new TestToolRegistry({ activations })
-  for (const d of createBrandDesignTools({ store, assets, service: () => createDesignService(deps), guides: async () => ({ open: async () => null }) })) registry.register(d)
+  for (const d of createBrandDesignTools({ store, assets, service: () => createDesignService(deps), guides: async () => ({ open: async () => null }), sounds: async () => BASE_KIT })) registry.register(d)
   const run = <T>(name: string, input: unknown = {}) => registry.execute(name, input, ctx) as Promise<T>
   return { store, assets, run }
 }

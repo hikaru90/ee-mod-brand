@@ -1,6 +1,6 @@
 {
   "$comment": "Written by the core's scripts/sdk-vendor.mjs: the core sources the UI kit reaches, copied with $lib rewritten to relative paths. Never edit; re-vendor.",
-  "commit": "af1341a7df6bee7f48790c992ca1b430f175d614",
+  "commit": "38f2af1cafead1ba642d5a18eef3a811ed741a24",
   "files": [
     {
       "path": "official/ui/core/contracts/official-module.ts",
@@ -10,7 +10,7 @@
     {
       "path": "official/ui/core/src/lib/access/capabilities.ts",
       "source": "src/lib/access/capabilities.ts",
-      "sha256": "5078343d65f7128f026d662c76fcc63ae14860d6b2582237a6fcb55bda7bf1f0"
+      "sha256": "e3f5fc202ef6a3b47dfb87f8ebdb98171595ec76572ba6d67e7381e37d55ea12"
     },
     {
       "path": "official/ui/core/src/lib/ai-usage/billing.ts",
@@ -180,7 +180,7 @@
     {
       "path": "official/ui/core/src/lib/components/page/section-header.svelte",
       "source": "src/lib/components/page/section-header.svelte",
-      "sha256": "42dfa153b466a7f71d5a7415eace868d4ee5d94f9084916a44db0bd0af35d7d7"
+      "sha256": "72e4b2f9ad5b62fb743bc80873b84f4351fa7ca504688d67b0dd9e81d3f8ac8e"
     },
     {
       "path": "official/ui/core/src/lib/components/page/status-pill.svelte",
@@ -260,7 +260,7 @@
     {
       "path": "official/ui/core/src/lib/components/records/records-board.svelte",
       "source": "src/lib/components/records/records-board.svelte",
-      "sha256": "f581179668dd811a17706fc47948de8d59399f0db3932174c499c863ea6937a7"
+      "sha256": "ec44804c5a317ef93287ed81a52ff79e1be96ab3ef32d9a6a1ff0582bd09ad38"
     },
     {
       "path": "official/ui/core/src/lib/components/records/records-table.svelte",
@@ -290,7 +290,7 @@
     {
       "path": "official/ui/core/src/lib/components/records/types.ts",
       "source": "src/lib/components/records/types.ts",
-      "sha256": "409a40b51166beae0768feceb7e90e75635956a64c23ba7af24bd977eb431a19"
+      "sha256": "1db198bfa4ed88c2d5b95a5b08cd8657f2a08688d85c145313f3579e811b597f"
     },
     {
       "path": "official/ui/core/src/lib/components/records/view.ts",
@@ -1680,12 +1680,12 @@
     {
       "path": "official/ui/core/src/lib/shell/area-nav.ts",
       "source": "src/lib/shell/area-nav.ts",
-      "sha256": "17fe44e11617bc5c8c584e04760f5ddceba33da89c58e822a11e2989e4f640e5"
+      "sha256": "ac20ac554c8dd914a316d786e3c4ab46617d66668a72a1b7f63e5bdf29ce6663"
     },
     {
       "path": "official/ui/core/src/lib/shell/company-nav.ts",
       "source": "src/lib/shell/company-nav.ts",
-      "sha256": "976a49e74c63c766f78566db59f5d33aaced7267afffa694385f5d44c4caf583"
+      "sha256": "fe21730fb0e34c7e648003f14e5c5bfe85ca0a45f452c93e64c6c6ae5868fabb"
     },
     {
       "path": "official/ui/core/src/lib/shell/href.ts",
@@ -1816,6 +1816,7 @@
         "brand_tab_personas",
         "brand_tab_social",
         "brand_tab_style",
+        "brand_tab_video",
         "calls_agenda_add_point",
         "calls_agenda_minutes_placeholder",
         "calls_agenda_move_down",
@@ -2176,7 +2177,7 @@
       "files": [
         {
           "path": "official/ui/core/src/lib/paraglide/messages/_index.js",
-          "sha256": "5f0aadf7d3d5b277989807d5f0d32a4c25edbc815130646cf3ea71aa7e0d86bc"
+          "sha256": "152a54eb5c8c285e634fbf1e8d4f6bf85636d06416ba977f84d7a80d8b31178e"
         },
         {
           "path": "official/ui/core/src/lib/paraglide/messages/ai_usage_billing_line.js",
@@ -2229,6 +2230,10 @@
         {
           "path": "official/ui/core/src/lib/paraglide/messages/brand_tab_style.js",
           "sha256": "c9a0aeab8bd8890a0ab6716cf28401cdfe28d0b6ce2e18c5e0c0a526df9f815b"
+        },
+        {
+          "path": "official/ui/core/src/lib/paraglide/messages/brand_tab_video.js",
+          "sha256": "50f793c2490db7ea7e39047adb8ec96876f02e9bfafdfb694cd4769af7775165"
         },
         {
           "path": "official/ui/core/src/lib/paraglide/messages/calls_agenda_add_point.js",

@@ -21,4 +21,6 @@ export default defineOfficialModule({
     bindBrandContext(ctx)
     return createBrandTools()
   },
+  // A film that was being finished when the server stopped says so instead of waiting for ever.
+  start: async () => (await import('./server/film')).giveUpUnfinishedFilms(),
 })

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { asc, desc, eq, inArray, sql } from 'drizzle-orm'
+import { asc, desc, eq, inArray, or, sql } from 'drizzle-orm'
 import { brandDb, type DbHandle } from '../context'
-import { brandSocialMedia, brandSocialPosts } from '../schema'
+import { brandFilmFiles, brandSocialMedia, brandSocialPosts } from '../schema'
 import {
   createGraphicPostInputSchema,
   compareSocialPosts,
@@ -51,7 +51,7 @@ export type SocialPostStore = {
   setMedia(postId: string, slots: readonly MediaSlot[]): Promise<{ post: SocialPost; dropped: SocialMedia[] }>
   /** What an uploaded post's files were drawn from; null once someone changes the files by hand. */
   setDesign(postId: string, design: SocialDesign | null): Promise<SocialPost>
-  /** Whether any post still uses these bytes (blobs are content-addressed and shared). */
+  /** Whether any post or film still uses these bytes (blobs are content-addressed and shared). */
   blobInUse(sha256: string): Promise<boolean>
 }
 
@@ -418,8 +418,11 @@ export class DbSocialPostStore implements SocialPostStore {
 
   async blobInUse(sha256: string): Promise<boolean> {
     const database = await resolveDb(this.db)
-    const rows = await database.select({ id: brandSocialMedia.id }).from(brandSocialMedia).where(eq(brandSocialMedia.sha256, sha256)).limit(1)
-    return rows.length > 0
+    const posts = await database.select({ id: brandSocialMedia.id }).from(brandSocialMedia).where(eq(brandSocialMedia.sha256, sha256)).limit(1)
+    if (posts.length > 0) return true
+    // The film library keeps its files in the same store.
+    const films = await database.select({ id: brandFilmFiles.id }).from(brandFilmFiles).where(or(eq(brandFilmFiles.sha256, sha256), eq(brandFilmFiles.soundSha256, sha256))).limit(1)
+    return films.length > 0
   }
 }
 

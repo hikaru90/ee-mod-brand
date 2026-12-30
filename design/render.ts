@@ -41,8 +41,23 @@ export async function withBrowser<T>(run: (browser: Browser) => Promise<T>, prob
   }
 }
 
-/** Opens a page that can load nothing but itself; `refused` fills with what it asked for. */
-export async function openPiece(browser: Browser, html: string, size: RenderSize): Promise<{ page: Page; refused: string[] }> {
+/** Files a page may ask for besides itself, by path (`/clip/anna`); a clip is read in pieces, as a player does. */
+export type PieceFiles = Map<string, { mime: string; bytes: Uint8Array }>
+
+function piecesOf(file: { mime: string; bytes: Uint8Array }, range: string | undefined) {
+  const total = file.bytes.byteLength
+  const asked = /^bytes=(\d+)-(\d*)$/.exec(range ?? '')
+  const from = asked ? Number(asked[1]) : 0
+  const to = Math.min(total - 1, asked?.[2] ? Number(asked[2]) : total - 1)
+  return {
+    status: asked ? 206 : 200,
+    headers: { 'content-type': file.mime, 'accept-ranges': 'bytes', ...(asked ? { 'content-range': `bytes ${from}-${to}/${total}` } : {}) },
+    body: Buffer.from(file.bytes.buffer, file.bytes.byteOffset + from, to - from + 1),
+  }
+}
+
+/** Opens a page that can load nothing but itself and the files handed in; `refused` fills with what else it asked for. */
+export async function openPiece(browser: Browser, html: string, size: RenderSize, files: PieceFiles = new Map()): Promise<{ page: Page; refused: string[] }> {
   const page = await browser.newPage({ viewport: size, deviceScaleFactor: 1 })
   const refused: string[] = []
   page.on('console', (msg) => {
@@ -52,6 +67,7 @@ export async function openPiece(browser: Browser, html: string, size: RenderSize
   await page.route('**/*', async (route) => {
     const url = route.request().url()
     if (url === ORIGIN) await route.fulfill({ contentType: 'text/html; charset=utf-8', body: html })
+    else if (url.startsWith(ORIGIN) && files.has(url.slice(ORIGIN.length - 1))) await route.fulfill(piecesOf(files.get(url.slice(ORIGIN.length - 1))!, route.request().headers()['range']))
     else {
       refused.push(url.slice(0, 200))
       await route.abort()
