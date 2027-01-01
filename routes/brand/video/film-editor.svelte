@@ -2,7 +2,6 @@
   import { Badge, Button, DropdownMenu, ErrorNotice, goto, Heading, Label, NativeSelect, PillTabs, resolve, Text, uiLocale, type ShownError } from 'eigen-sdk/official/ui'
   import ArrowLeft from '@lucide/svelte/icons/arrow-left'
   import Copy from '@lucide/svelte/icons/copy'
-  import Download from '@lucide/svelte/icons/download'
   import Ellipsis from '@lucide/svelte/icons/ellipsis'
   import Pause from '@lucide/svelte/icons/pause'
   import Play from '@lucide/svelte/icons/play'
@@ -15,7 +14,7 @@
   import type { DesignView } from '../../../design/view'
   import { newest, onDesk, queued } from '../../../film/desk'
   import { editFilm, freshId, type FilmOp } from '../../../film/edit'
-  import { fileUrl, packageUrl, type FilmApi } from '../../../film/film-api'
+  import { fileUrl, type FilmApi } from '../../../film/film-api'
   import { FilmPlayer, LISTEN, type Heard, type Listen, type Shown } from '../../../film/player'
   import type { Stereo } from '../../../film/sound/dsp'
   import { readWav } from '../../../film/sound/wav'
@@ -32,6 +31,7 @@
   import { m } from '../../../ui/m'
   import { brandRequestError, BrandRequestError, brandShownError } from '../brand-errors'
   import FilmFinishDialog from './film-finish-dialog.svelte'
+  import FilmHandoverDialog from './film-handover-dialog.svelte'
   import FilmNewDialog from './film-new-dialog.svelte'
 
   /**
@@ -73,7 +73,7 @@
   let playing = $state(false)
   let listen = $state<Listen>('all')
   let heard = $state.raw<Heard | null>(null)
-  let dialog = $state<'finish' | 'template' | null>(null)
+  let dialog = $state<'finish' | 'handover' | 'template' | null>(null)
   let started = $state.raw<FilmRender | null>(null)
 
   const shown = $derived<Shown>({ film, html: filmPage(film, view, files), kit })
@@ -304,13 +304,11 @@
         </DropdownMenu.Trigger>
         <DropdownMenu.Content align="end">
           <DropdownMenu.Item onclick={() => (dialog = 'template')}><Copy />{m.brand_video_template()}</DropdownMenu.Item>
-          <DropdownMenu.Item>
-            {#snippet child({ props })}<a {...props} href={packageUrl(stored.id)} download><Download />{m.brand_video_package()}</a>{/snippet}
-          </DropdownMenu.Item>
           <DropdownMenu.Separator />
           <DropdownMenu.Item variant="destructive" onclick={remove}><Trash />{m.brand_video_remove()}</DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Root>
+      <Button variant="outline" onclick={() => (dialog = 'handover')}>{m.brand_video_handover()}</Button>
       <Button disabled={busy} onclick={() => (dialog = 'finish')}>{m.brand_video_finish()}</Button>
     </div>
   </header>
@@ -428,4 +426,5 @@
 </div>
 
 {#if dialog === 'finish'}<FilmFinishDialog again={making?.postId != null} onfinish={finish} onclose={() => (dialog = null)} />{/if}
+{#if dialog === 'handover'}<FilmHandoverDialog filmId={stored.id} {film} design={view.design} {api} ready={store} onclose={() => (dialog = null)} />{/if}
 {#if dialog === 'template'}<FilmNewDialog {api} from={{ id: stored.id, name: film.name }} onclose={() => (dialog = null)} />{/if}

@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { DesignError, designIdSchema } from '../design/types'
 import { said } from '../said'
 import { beatSeconds, placeCuts } from './timeline'
-import { bedSchema, cueSchema, cutSchema, filmSchema, moveSchema, musicSchema, pictureSchema, type Cut, type Film, type Move } from './types'
+import { bedSchema, cueSchema, cutSchema, filmSchema, moveSchema, musicSchema, pictureSchema, SCENE_MAX, type Cut, type Film, type Move } from './types'
 
 /**
  * Cutting a film: small steps, each one the same for a person's click and for an assistant. They are pure:
@@ -16,12 +16,12 @@ const cut = cutSchema.shape
 const some = (v: object) => Object.keys(v).length > 1
 
 export const filmOpSchema = z.discriminatedUnion('do', [
-  z.object({ do: z.literal('film'), name: film.name.optional(), format: film.format.optional(), bpm: film.bpm.optional(), seed: film.seed.optional(), lufs: z.number().min(-30).max(-9).optional() }).strict().refine(some, 'nothing to change'),
+  z.object({ do: z.literal('film'), name: film.name.optional(), look: z.string().max(SCENE_MAX).optional(), format: film.format.optional(), bpm: film.bpm.optional(), seed: film.seed.optional(), lufs: z.number().min(-30).max(-9).optional() }).strict().refine(some, 'nothing to change'),
   z.object({ do: z.literal('add_cut'), cut: cutSchema, /** The cut it follows; null: first; left out: last. */ after: id.nullable().optional() }).strict(),
   z.object({ do: z.literal('remove_cut'), cut: id }).strict(),
   z.object({ do: z.literal('move_cut'), cut: id, after: id.nullable() }).strict(),
   z.object({ do: z.literal('split_cut'), cut: id, /** Beats after the cut begins. */ at: cut.beats, newId: id.optional() }).strict(),
-  z.object({ do: z.literal('set_cut'), cut: id, beats: cut.beats.optional(), picture: pictureSchema.optional(), sound: z.boolean().optional() }).strict(),
+  z.object({ do: z.literal('set_cut'), cut: id, beats: cut.beats.optional(), picture: pictureSchema.optional(), /** What the finished film shows here. */ scene: z.string().max(SCENE_MAX).optional(), sound: z.boolean().optional() }).strict(),
   z.object({ do: z.literal('set_words'), cut: id, words: z.record(id, z.string().max(600)) }).strict(),
   z.object({ do: z.literal('add_move'), cut: id, move: moveSchema }).strict(),
   z.object({ do: z.literal('set_move'), cut: id, move: place, to: moveSchema }).strict(),
@@ -106,7 +106,11 @@ function step(f: Film, op: z.infer<typeof filmOpSchema>): Film {
     case 'set_cut': {
       const index = cutAt(f, op.cut)
       const { beats, picture, sound } = op
-      return { ...f, cuts: swap(f.cuts, index, { ...f.cuts[index]!, ...(beats === undefined ? {} : { beats }), ...(picture === undefined ? {} : { slide: picture }), ...(sound === undefined ? {} : { sound }) }) }
+      const whole = f.cuts[index]!
+      // The finished clip takes a card's place: what the card said stays the cut's scene.
+      const told = picture && 'file' in picture && 'note' in whole.slide && !whole.scene ? whole.slide.note : undefined
+      const scene = op.scene ?? told
+      return { ...f, cuts: swap(f.cuts, index, { ...whole, ...(scene === undefined ? {} : { scene }), ...(beats === undefined ? {} : { beats }), ...(picture === undefined ? {} : { slide: picture }), ...(sound === undefined ? {} : { sound }) }) }
     }
     case 'set_words': {
       const index = cutAt(f, op.cut)

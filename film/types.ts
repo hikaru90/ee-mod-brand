@@ -118,8 +118,18 @@ export const pictureSchema = z.union([...slideSchema.options, filePictureSchema,
 export type Picture = z.infer<typeof pictureSchema>
 export type FilePicture = z.infer<typeof filePictureSchema>
 
+export const SCENE_MAX = 600
 export const cutSchema = z
-  .object({ id: designIdSchema, beats: z.number().min(0.25).max(128), slide: pictureSchema, moves: z.array(moveSchema).max(60).default([]), /** false: no sound on this cut. */ sound: z.boolean().default(true) })
+  .object({
+    id: designIdSchema,
+    beats: z.number().min(0.25).max(128),
+    slide: pictureSchema,
+    /** What the finished film shows here, for the video model (film/brief.ts). Empty: the cut stays as designed. A grey card says it itself. */
+    scene: z.string().max(SCENE_MAX).default(''),
+    moves: z.array(moveSchema).max(60).default([]),
+    /** false: no sound on this cut. */
+    sound: z.boolean().default(true),
+  })
   .strict()
 export type Cut = z.infer<typeof cutSchema>
 
@@ -156,6 +166,8 @@ export const filmSchema = z
   .object({
     version: z.literal(1),
     name: z.string().trim().min(1).max(120),
+    /** Light, colours, camera, who appears: what holds for every scene the video model makes. */
+    look: z.string().max(SCENE_MAX).default(''),
     format: socialFormatSchema,
     bpm: z.number().min(40).max(200),
     /** Everything that varies (a key is never struck twice the same way) comes from this number. */

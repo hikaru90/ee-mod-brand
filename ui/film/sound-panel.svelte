@@ -1,17 +1,17 @@
 <script lang="ts">
-  import { Button, Heading, Input, Label, NativeSelect } from 'eigen-sdk/official/ui'
+  import { Button, Heading, Input, Label, NativeSelect, Text, Textarea } from 'eigen-sdk/official/ui'
   import Plus from '@lucide/svelte/icons/plus'
   import X from '@lucide/svelte/icons/x'
   import type { FilmOp } from '../../film/edit'
   import { FIRST_BED } from '../../film/starter'
-  import { bedSchema, musicSchema, type Film, type FilmFile, type Music } from '../../film/types'
+  import { bedSchema, musicSchema, SCENE_MAX, type Film, type FilmFile, type Music } from '../../film/types'
   import type { SocialFormatId } from '../../social/types'
   import { SOCIAL_FORMATS } from '../../social/types'
   import { formatLabel } from '../design/labels'
   import { m } from '../m'
   import NumberField from './number-field.svelte'
 
-  /** What holds for the whole film: its name and shape, its tempo, and the music under it. */
+  /** What holds for the whole film: its name and shape, its look, its tempo, and the music under it. */
   let { film, files, onedit }: { film: Film; files: FilmFile[]; onedit: (...ops: FilmOp[]) => void } = $props()
 
   const songs = $derived(files.filter((f) => f.hasSound))
@@ -58,6 +58,11 @@
     {#if film.music.length === 0 && film.bed}
       <NumberField id="film-bed-db" label={m.brand_video_music_loud()} value={film.bed.db} min={-60} max={0} step={1} onchange={(db) => onedit({ do: 'set_bed', bed: { ...film.bed!, db } })} />
     {/if}
+  </div>
+  <div class="flex min-w-0 flex-col gap-1.5">
+    <Label for="film-look">{m.brand_video_look()}</Label>
+    <Textarea id="film-look" rows={2} maxlength={SCENE_MAX} placeholder={m.brand_video_look_example()} value={film.look} oninput={(e) => onedit({ do: 'film', look: e.currentTarget.value })} />
+    <Text as="p" size="small" tone="muted">{m.brand_video_look_hint()}</Text>
   </div>
   {#each film.music as music, i (i)}
     <div class="grid items-end gap-3 @md:grid-cols-2 @3xl:grid-cols-4">

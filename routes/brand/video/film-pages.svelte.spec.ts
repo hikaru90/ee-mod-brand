@@ -48,4 +48,18 @@ describe('brand video', () => {
     expect(edit.mock.calls[0]!.slice(1)).toEqual([1, [{ do: 'set_cut', cut: 'person', beats: 4 }]])
     expect(film().cuts[0]!.beats).toBe(4)
   })
+
+  it('what a cut really shows goes into the text for the video model', async () => {
+    const { edit, film } = desk()
+    await page.getByLabelText('Look', { exact: true }).fill('Warm light')
+    await page.getByLabelText('What will be seen here?').fill('A woman writes by hand')
+    await expect.poll(() => film().cuts[0]!.slide).toEqual({ note: 'A woman writes by hand' })
+    expect(film().look).toBe('Warm light')
+    await page.getByRole('button', { name: 'For the video model' }).click()
+    const text = page.getByLabelText('Text for the video model')
+    await expect.element(text).toHaveValue(expect.stringContaining('Shot 1, 0.0 s to 3.6 s: A woman writes by hand.'))
+    await expect.element(text).toHaveValue(expect.stringContaining('Look of the whole film: Warm light.'))
+    expect(document.querySelector('[data-testid=film-handover-missing]')).toBeNull()
+    expect(edit).toHaveBeenCalled()
+  })
 })

@@ -3,6 +3,7 @@ import { actsAsMember, toolLocale, type ToolContext, type ToolDescriptor } from 
 import { designIdSchema } from '../design/types'
 import { SOCIAL_FORMATS, SOCIAL_NETWORKS, socialFormatSchema, socialNetworkSchema } from '../social/types'
 import { filmOpSchema } from './edit'
+import { say, said } from '../said'
 import type { FilmService } from './service'
 import { filmSeconds } from './timeline'
 import { FILM_FILE_KINDS, FILM_MAX_SECONDS, filmSchema, kitSoundSchema, MOVE_KINDS, SOUND_RECIPES, soundKitSchema, type FilmActor, type StoredFilm } from './types'
@@ -51,7 +52,7 @@ const kitInput = z
 const brief = (f: StoredFilm) => ({ filmId: f.id, version: f.version, name: f.film.name, format: f.film.format, seconds: Number(filmSeconds(f.film).toFixed(1)), cuts: f.film.cuts.map((c) => c.id), updatedAt: f.updatedAt, href: hrefOf(f.id) })
 const named = (what: string) => (_input: unknown, output?: { name?: string }) => (output?.name ? `${what} the film “${output.name}”` : `${what} a film`)
 
-const FILM_SHAPE = `A film is { version: 1, name, format (${SOCIAL_FORMATS.map((f) => f.id).join(' | ')}), bpm, seed, cuts, bed, music, cues, lufs }, at most ${FILM_MAX_SECONDS} s. All times are beats (60 / bpm seconds). A cut is { id, beats, slide, moves }. slide is one of: { layout, slots } or { html } from the design system (brand.design_get); { file, from, db, fit, drift, over } a clip or picture of the film library (from: seconds into it, db: the clip's own sound, null = silent, drift in|out: a slow push, over: a layout or html on top); { note } a grey card saying what is still to be shot, swapped later without touching timing or sound. A move is { target: a part's id or a .class, nth?, kind: ${MOVE_KINDS.join(' | ')}, at, for, stagger, sound?, db }: it makes the kit's sound for its kind unless sound names another or is null; track takes frames [{ at 0–1, x, y, scale, rotate, opacity }].`
+const FILM_SHAPE = `A film is a moving sketch a video model makes the finished film from, so draw it with layouts, html mock-ups and moves instead of looking for footage. It is { version: 1, name, look, format (${SOCIAL_FORMATS.map((f) => f.id).join(' | ')}), bpm, seed, cuts, bed, music, cues, lufs }, look: what holds for every scene (light, colours, camera, who appears); at most ${FILM_MAX_SECONDS} s. All times are beats (60 / bpm seconds). A cut is { id, beats, slide, scene, moves }. scene: what the finished film really shows here (who, where, light, camera), the video model's instruction; empty: the cut stays as designed. slide is one of: { layout, slots } or { html } from the design system (brand.design_get); { file, from, db, fit, drift, over } a clip or picture of the film library (from: seconds into it, db: the clip's own sound, null = silent, drift in|out: a slow push, over: a layout or html on top); { note } a grey card that only says its scene. The finished clip takes a card's or a sketch's place later ({ file }, with over: the words on top) without touching timing or sound. A move is { target: a part's id or a .class, nth?, kind: ${MOVE_KINDS.join(' | ')}, at, for, stagger, sound?, db }: it makes the kit's sound for its kind unless sound names another or is null; track takes frames [{ at 0–1, x, y, scale, rotate, opacity }].`
 
 export function createBrandFilmTools(deps: BrandFilmToolDeps = {}): ToolDescriptor[] {
   const films = async () => (deps.service ? deps.service() : (await import('../server/film')).liveFilms())
@@ -105,7 +106,7 @@ export function createBrandFilmTools(deps: BrandFilmToolDeps = {}): ToolDescript
     {
       name: 'brand.film_edit',
       module: 'brand',
-      summary: `Cut a film: small steps in order, all or none. version is the one you read; if someone changed the film since, it is refused and you read it again. Steps ({ do, … }): film { name, format, bpm, seed, lufs }; add_cut { cut, after }; remove_cut { cut }; move_cut { cut, after }; split_cut { cut, at }; set_cut { cut, beats, picture, sound }; set_words { cut, words: { slot: text } }; add_move { cut, move }, set_move { cut, move: number, to }, remove_move { cut, move: number }; add_music { music: { file, from, at, beats, db, fadeIn, fadeOut } }, set_music, remove_music; set_bed { bed } (the built-in music: chords and a pattern, or null); add_cue { cue: { sound, at, db } }, set_cue, remove_cue (a sound by hand, in beats from the start). after: the id of the cut before it, null = first. Moves, music and cues are counted from 0. A cut keeps its sounds when it moves or changes length, the ones placed by hand too; a removed cut takes them along. Returns the film and its new version.`,
+      summary: `Cut a film: small steps in order, all or none. version is the one you read; if someone changed the film since, it is refused and you read it again. Steps ({ do, … }): film { name, look, format, bpm, seed, lufs }; add_cut { cut, after }; remove_cut { cut }; move_cut { cut, after }; split_cut { cut, at }; set_cut { cut, beats, picture, scene, sound }; set_words { cut, words: { slot: text } }; add_move { cut, move }, set_move { cut, move: number, to }, remove_move { cut, move: number }; add_music { music: { file, from, at, beats, db, fadeIn, fadeOut } }, set_music, remove_music; set_bed { bed } (the built-in music: chords and a pattern, or null); add_cue { cue: { sound, at, db } }, set_cue, remove_cue (a sound by hand, in beats from the start). after: the id of the cut before it, null = first. Moves, music and cues are counted from 0. A cut keeps its sounds when it moves or changes length, the ones placed by hand too; a removed cut takes them along. Returns the film and its new version.`,
       auditClass: 'mutate',
       activity: named('Changed'),
       inputSchema: editInput,
@@ -174,15 +175,28 @@ export function createBrandFilmTools(deps: BrandFilmToolDeps = {}): ToolDescript
       },
     },
     {
-      name: 'brand.film_package',
+      name: 'brand.film_brief',
       module: 'brand',
-      summary: 'What an editor needs to polish a rough cut in another program, as a ZIP: the cut list with timecodes, every sound with its time, the voices, effects and music each as a WAV of their own, and the film document. The clips are in brand.film_file_list.',
+      summary: 'What a video model is told to make the finished film: prompt for the whole film and, for every cut, its time, its scene, its own prompt and its state (make: the model makes it; ready: a finished clip stands there; drawn: no scene, it stays as designed), and notes on what is still to be said. Written from each cut’s scene, the look and the moves, so change it with brand.film_edit. Saves and sends nothing.',
       auditClass: 'read',
       inputSchema: idInput,
       permission: open,
       handler: async (ctx, input) => {
-        const { name: filename, bytes } = await (await films()).pack(idInput.parse(input).filmId, await toolLocale(ctx))
-        return { filename, mime: 'application/zip', dataB64: Buffer.from(bytes).toString('base64') }
+        const locale = await toolLocale(ctx)
+        const { film, brief: made } = await (await films()).brief(idInput.parse(input).filmId, locale)
+        return { ...brief(film), prompt: made.prompt, shots: made.shots, notes: made.missing.map((what) => say(said(what === 'scene' ? 'brand_film_brief_no_scene' : 'brand_film_brief_no_look'), locale)) }
+      },
+    },
+    {
+      name: 'brand.film_package',
+      module: 'brand',
+      summary: 'Everything for making the finished film with a video model, as a ZIP: prompt.txt and rough-film.mp4 for the whole film; for every cut a folder with its rough clip, its first and last picture and its own prompt; the cut list, every sound with its time, the whole sound and the voices, effects and music each as a WAV; the film document. Takes about as long as the film or longer. h264 false: the browser of this server could only write VP9, which not every service takes. Nothing is sent anywhere. Read brand.film_brief first: it is quick.',
+      auditClass: 'read',
+      inputSchema: idInput,
+      permission: open,
+      handler: async (ctx, input) => {
+        const { name: filename, bytes, h264 } = await (await films()).pack(idInput.parse(input).filmId, await toolLocale(ctx))
+        return { filename, mime: 'application/zip', h264, dataB64: Buffer.from(bytes).toString('base64') }
       },
     },
     {

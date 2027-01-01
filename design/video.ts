@@ -13,6 +13,8 @@ import { DesignError } from './types'
 const FPS = 30
 const CODECS = ['avc1.640028', 'avc1.4d0028', 'avc1.640032', 'avc1.42e028']
 const BITRATE = 8_000_000
+/** For a working copy only: every build of the browser writes it, no network takes it. */
+export const WORKING_CODECS = [...CODECS, 'vp09.00.40.08']
 
 export type EncodedFilm = { codec: string; avcC: Uint8Array; frames: { data: Uint8Array; key: boolean }[] }
 
@@ -47,18 +49,20 @@ export async function encodeFrames(
   browser: Browser,
   show: (page: Page, ms: number) => Promise<unknown> = everyMovement,
   drawn: (frames: number) => void = () => {},
+  /** `starts`: frames a piece of the film may be cut out from. */
+  how: { codecs?: string[]; starts?: number[] } = {},
 ): Promise<EncodedFilm> {
   const { page: encoder } = await openPiece(browser, '<!doctype html><title>encoder</title>', { width: 64, height: 64 })
   try {
     const codec = await encoder.evaluate(
       async ({ codecs, width, height, bitrate, fps }) => {
         for (const codec of codecs) {
-          const config = { codec, width, height, bitrate, framerate: fps, avc: { format: 'avc' as const } }
+          const config = { codec, width, height, bitrate, framerate: fps, ...(codec.startsWith('avc1') ? { avc: { format: 'avc' as const } } : {}) }
           if (typeof VideoEncoder !== 'undefined' && (await VideoEncoder.isConfigSupported(config).catch(() => null))?.supported) return codec
         }
         return null
       },
-      { codecs: CODECS, ...size, bitrate: BITRATE, fps },
+      { codecs: how.codecs ?? CODECS, ...size, bitrate: BITRATE, fps },
     )
     if (!codec) throw new DesignError('unavailable', said('brand_ds_no_video'))
     await encoder.evaluate(
@@ -81,7 +85,7 @@ export async function encodeFrames(
             state.error = e.message
           },
         })
-        enc.configure({ codec, width, height, bitrate, framerate: fps, avc: { format: 'avc' }, latencyMode: 'quality' })
+        enc.configure({ codec, width, height, bitrate, framerate: fps, ...(codec.startsWith('avc1') ? { avc: { format: 'avc' } } : {}), latencyMode: 'quality' })
         ;(window as unknown as { film: unknown }).film = { enc, state }
       },
       { codec, ...size, bitrate: BITRATE, fps },
@@ -91,17 +95,17 @@ export async function encodeFrames(
       await show(page, (i * 1000) / fps)
       const shot = await page.screenshot({ type: 'jpeg', quality: 95, clip: { x: 0, y: 0, ...size } })
       await encoder.evaluate(
-        async ({ data, i, fps }) => {
+        async ({ data, i, fps, key }) => {
           const { enc, state } = (window as unknown as { film: { enc: VideoEncoder; state: { error: string } } }).film
           if (state.error) throw new Error(state.error)
           const bytes = Uint8Array.from(atob(data), (c) => c.charCodeAt(0))
           const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }))
           const frame = new VideoFrame(bitmap, { timestamp: Math.round((i * 1e6) / fps), duration: Math.round(1e6 / fps) })
-          enc.encode(frame, { keyFrame: i % (fps * 2) === 0 })
+          enc.encode(frame, { keyFrame: key })
           frame.close()
           bitmap.close()
         },
-        { data: shot.toString('base64'), i, fps },
+        { data: shot.toString('base64'), i, fps, key: i % (fps * 2) === 0 || (how.starts?.includes(i) ?? false) },
       )
       drawn(i + 1)
     }

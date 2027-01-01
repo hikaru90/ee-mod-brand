@@ -85,6 +85,7 @@ describe('createBrandTools', () => {
       'brand.film_list',
       'brand.film_get',
       'brand.film_look',
+      'brand.film_brief',
       'brand.film_package',
       'brand.film_file_list',
       'brand.sound_get',

@@ -11,7 +11,7 @@
   import { freshId } from '../../film/edit'
   import { movesFor } from '../../film/starter'
   import { beatSeconds } from '../../film/timeline'
-  import { NOTE_MAX, type Cut, type Film, type FilmFile, type KitSound, type Picture, type SoundKit } from '../../film/types'
+  import { NOTE_MAX, SCENE_MAX, type Cut, type Film, type FilmFile, type KitSound, type Picture, type SoundKit } from '../../film/types'
   import { m } from '../m'
   import Moves from './moves.svelte'
   import NumberField from './number-field.svelte'
@@ -57,15 +57,19 @@
     return { layout: id, slots: { ...next, ...Object.fromEntries(written.filter(([slot]) => slot in next)) } }
   }
   function pick(value: string) {
-    if (value === 'note') return show({ note: m.brand_video_note_first() })
+    if (value === 'note') return show({ note: cut.scene.trim().slice(0, NOTE_MAX) || m.brand_video_note_first() })
     if (value.startsWith('file:')) {
       const chosen = pictures.find((f) => f.name === value.slice(5))!
-      return show({ file: chosen.name, from: 0, db: chosen.hasSound ? 0 : null, fit: 'cover', drift: 'none' })
+      // The finished clip of a sketch takes the picture's place; the words and their movement stay on top of it.
+      const on = 'layout' in slide && cut.scene.trim() ? { over: slide } : 'file' in slide && slide.over ? { over: slide.over } : {}
+      return show({ file: chosen.name, from: 0, db: chosen.hasSound ? 0 : null, fit: 'cover', drift: 'none', ...on })
     }
     const id = value.slice(7)
+    // What someone wrote on a card is the cut's scene; the card's own first line is not.
+    const told = 'note' in slide && !cut.scene.trim() && slide.note !== m.brand_video_note_first() ? slide.note : ''
     // Moves belong to the parts of one layout: another one brings its own.
     onedit(
-      { do: 'set_cut', cut: cut.id, picture: words(id) },
+      { do: 'set_cut', cut: cut.id, picture: words(id), ...(told ? { scene: told } : {}) },
       ...cut.moves.map((): FilmOp => ({ do: 'remove_move', cut: cut.id, move: 0 })),
       ...movesFor(view.design, id).map((move): FilmOp => ({ do: 'add_move', cut: cut.id, move })),
     )
@@ -169,6 +173,14 @@
         <Switch id="film-voice" checked={slide.db !== null} onCheckedChange={(on: boolean) => clip({ db: on ? 0 : null })} />
       </div>
     {/if}
+  {/if}
+
+  {#if !('note' in slide)}
+    <div class="flex flex-col gap-1.5">
+      <Label for="film-scene">{m.brand_video_scene()}</Label>
+      <Textarea id="film-scene" rows={2} maxlength={SCENE_MAX} placeholder={m.brand_video_scene_example()} value={cut.scene} oninput={(e) => onedit({ do: 'set_cut', cut: cut.id, scene: e.currentTarget.value })} />
+      <Text as="p" size="small" tone="muted">{m.brand_video_scene_hint()}</Text>
+    </div>
   {/if}
 
   {#if layout && worded}

@@ -12,10 +12,11 @@ import type { SocialMediaService } from '../social/media'
 import type { SocialNetwork, SocialPost } from '../social/types'
 import type { SocialPostStore } from '../social/store'
 import { filmDocument, type FilmFileAt } from './document'
+import { briefOf, type Brief } from './brief'
 import { editFilm, type FilmOp } from './edit'
 import { cutList, filmPackage } from './package'
 import { decodeSound } from './prepare'
-import type { FilmPage, filmSheet, openFilm, renderFilm } from './render'
+import type { FilmPage, filmSheet, renderFilm, sketchFilm } from './render'
 import { RATE, type Stereo } from './sound/dsp'
 import { baseKitIn } from './sound/kit'
 import { mixFilm, type SoundOf } from './sound/mix'
@@ -37,7 +38,7 @@ export type FilmDeps = {
   design: DesignService
   fontCss: (families: string[], how: 'linked' | 'inline') => Promise<string>
   withBrowser: <T>(run: (browser: Browser) => Promise<T>) => Promise<T>
-  engine: () => Promise<{ renderFilm: typeof renderFilm; filmSheet: typeof filmSheet; openFilm: typeof openFilm }>
+  engine: () => Promise<{ renderFilm: typeof renderFilm; filmSheet: typeof filmSheet; sketchFilm: typeof sketchFilm }>
   posts: SocialPostStore
   media: () => Promise<SocialMediaService>
   /** Open pages read again. */
@@ -157,17 +158,24 @@ export function createFilmService(deps: FilmDeps) {
     }
   }
 
-  async function pack(filmId: string, locale: Locale): Promise<{ name: string; bytes: Uint8Array }> {
-    const { film } = await required(filmId)
-    const { kit } = await store.kit()
-    const engine = await deps.engine()
-    const { counts, soundOf } = await deps.withBrowser(async (browser) => {
-      const ready = await forBrowser(film, browser, locale)
-      const { page, counts } = await engine.openFilm(ready.page)
-      await page.close()
-      return { counts, soundOf: ready.soundOf }
-    })
-    return { name: fileName(film, 'zip'), bytes: filmPackage(film, await mixFilm(film, kit, cuesOf(film, kit, countIn(film, counts)), soundOf)) }
+  /** The text a video model works from, without drawing anything. */
+  async function brief(filmId: string, locale: Locale): Promise<{ film: StoredFilm; brief: Brief }> {
+    const [film, at] = await Promise.all([required(filmId), deps.design.required(locale)])
+    return { film, brief: briefOf(film.film, at.design) }
+  }
+
+  /** Everything for the finished film as a ZIP. `h264`: false when this server's browser could only write VP9. */
+  async function pack(filmId: string, locale: Locale): Promise<{ name: string; bytes: Uint8Array; h264: boolean }> {
+    const [{ film }, { kit }, at, engine] = await Promise.all([required(filmId), store.kit(), deps.design.required(locale), deps.engine()])
+    const drawn = line.then(() =>
+      deps.withBrowser(async (browser) => {
+        const ready = await forBrowser(film, browser, locale)
+        return engine.sketchFilm({ ...ready.page, kit, soundOf: ready.soundOf })
+      }),
+    )
+    line = drawn.catch(() => {})
+    const sketch = await drawn
+    return { name: fileName(film, 'zip'), bytes: filmPackage(film, at.design, sketch), h264: sketch.h264 }
   }
 
   /** The draft in Social this film became before, when it is still a draft of exactly that film. */
@@ -313,6 +321,7 @@ export function createFilmService(deps: FilmDeps) {
   return {
     required,
     look,
+    brief,
     pack,
     render,
     addFile,

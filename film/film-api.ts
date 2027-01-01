@@ -11,6 +11,8 @@ export type FilmApi = {
   edit(id: string, version: number, ops: FilmOp[]): Promise<Changed>
   restore(id: string, version: number): Promise<Changed>
   remove(id: string): Promise<void>
+  /** Everything for the finished film as a ZIP; `h264`: whether its videos already are. */
+  package(id: string): Promise<{ name: string; bytes: Uint8Array; h264: boolean }>
   render(id: string, networks: SocialNetwork[]): Promise<{ render: FilmRender }>
   addFile(file: { kind: FilmFileKind; name: string; source: string; bytes: Blob | null; sound: Uint8Array | null }): Promise<FilmFile>
   removeFile(id: string): Promise<void>
@@ -30,6 +32,11 @@ export function filmApi(what: string, f: typeof fetch = fetch): FilmApi {
     edit: (id, version, ops) => call('PATCH', `/films/${id}`, { version, ops }),
     restore: (id, version) => call('POST', `/films/${id}/restore`, { version }),
     remove: async (id) => void (await call('DELETE', `/films/${id}`)),
+    package: async (id) => {
+      const res = await f(`/api/brand/video/films/${id}/package`)
+      if (!res.ok) throw brandRequestError(res.status, await res.text(), what)
+      return { name: decodeURIComponent(/filename\*=UTF-8''(.+)$/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? 'film.zip'), bytes: new Uint8Array(await res.arrayBuffer()), h264: res.headers.get('x-film-h264') === '1' }
+    },
     render: (id, networks) => call('POST', `/films/${id}/render`, { networks }),
     addFile: ({ kind, name, source, bytes, sound }) => {
       const form = new FormData()
@@ -44,6 +51,5 @@ export function filmApi(what: string, f: typeof fetch = fetch): FilmApi {
     saveSounds: (change) => call('PATCH', '/sounds', change),
   }
 }
-export const packageUrl = (id: string) => `/api/brand/video/films/${id}/package`
 export const fileUrl = (file: Pick<FilmFile, 'id' | 'createdAt'>, what: 'picture' | 'sound' = 'picture') =>
   `/api/brand/video/files/${file.id}?v=${Date.parse(file.createdAt)}${what === 'sound' ? '&sound=1' : ''}`

@@ -1,4 +1,5 @@
-import { ALL_FORMATS, BlobSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } from 'mediabunny'
+import { unzipSync, zipSync } from 'fflate'
+import { ALL_FORMATS, BlobSource, BufferSource, BufferTarget, Conversion, Input, Mp4OutputFormat, Output } from 'mediabunny'
 import { soundOfFile } from './prepare'
 
 /**
@@ -38,4 +39,24 @@ export async function readyClip(file: File, progress: (part: number) => void): P
   const [sound] = await Promise.all([audio ? soundOfFile(file) : null, conversion.execute()])
   if (audio && !sound) throw new ClipError('no_sound')
   return { bytes: new Uint8Array(target.buffer!), sound }
+}
+
+/** The videos of a handover package as H.264, where the server's browser could only write VP9. The sound stays as it is. */
+export async function packageAsH264(zip: Uint8Array, progress: (part: number) => void): Promise<Uint8Array> {
+  const files = unzipSync(zip)
+  const videos = Object.keys(files).filter((name) => name.endsWith('.mp4'))
+  for (const [i, name] of videos.entries()) {
+    const input = new Input({ source: new BufferSource(files[name]!), formats: ALL_FORMATS })
+    const target = new BufferTarget()
+    const conversion = await Conversion.init({
+      input,
+      output: new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target }),
+      video: { codec: 'avc', bitrate: 8_000_000, keyFrameInterval: 1, forceTranscode: true },
+    })
+    if (!conversion.isValid) throw new ClipError('unreadable')
+    conversion.onProgress = (part) => progress((i + part) / videos.length)
+    await conversion.execute()
+    files[name] = new Uint8Array(target.buffer!)
+  }
+  return zipSync(files, { level: 0 })
 }

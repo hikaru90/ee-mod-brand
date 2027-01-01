@@ -4,12 +4,12 @@ import { registerAacEncoder } from '@mediabunny/aac-encoder'
 import { openPiece, type PieceFiles } from '../design/render'
 import { escapeText } from '../design/expand'
 import { unitOf } from '../design/document'
-import { encodeFrames, type EncodedFilm } from '../design/video'
+import { encodeFrames, WORKING_CODECS, type EncodedFilm } from '../design/video'
 import { socialFormat } from '../social/types'
 import { RATE, type Stereo } from './sound/dsp'
-import { mixFilm, type SoundOf, type SoundReport } from './sound/mix'
+import { mixFilm, type Mixed, type SoundOf, type SoundReport } from './sound/mix'
 import { showMoment, stage } from './stage'
-import { countIn, cuesOf, filmSeconds, stageInput, type Cue } from './timeline'
+import { countIn, cuesOf, filmSeconds, placeCuts, stageInput, type Cue } from './timeline'
 import { FILM_FPS, type Film, type SoundKit } from './types'
 
 /** A film document as an MP4 every network takes: H.264 from the headless browser, AAC from the sound engine. */
@@ -37,6 +37,36 @@ export async function renderFilm(input: FilmPage & { kit: SoundKit; soundOf: Sou
     const pictures = await encodeFrames(page, size, frames, FILM_FPS, browser, show, (n) => input.progress?.(n / frames))
     const { mix, report } = await mixFilm(film, input.kit, cues, input.soundOf)
     return { video: await withSound(pictures, size, mix), seconds, cues, sound: report, mix }
+  } finally {
+    await page.close()
+  }
+}
+
+export type SketchCut = { cut: string; video: Uint8Array; first: Uint8Array; last: Uint8Array }
+export type Sketch = { video: Uint8Array; cuts: SketchCut[]; /** False: this server's browser has no H.264, and the videos are VP9. */ h264: boolean; mixed: Mixed }
+
+/** The rough film for whoever makes the finished one: whole and cut by cut, each cut with its first and last picture. */
+export async function sketchFilm(input: FilmPage & { kit: SoundKit; soundOf: SoundOf }): Promise<Sketch> {
+  const { film, browser } = input
+  const size = sizeOf(film)
+  const { page, counts } = await openFilm(input)
+  try {
+    const places = placeCuts(film).map((c) => ({ id: c.id, from: Math.round(c.start * FILM_FPS), to: Math.round(c.end * FILM_FPS) }))
+    const pictures = await encodeFrames(page, size, places.at(-1)!.to, FILM_FPS, browser, show, undefined, { codecs: WORKING_CODECS, starts: places.map((c) => c.from) })
+    const mixed = await mixFilm(film, input.kit, cuesOf(film, input.kit, countIn(film, counts)), input.soundOf)
+    const still = async (frame: number) => {
+      await show(page, (frame * 1000) / FILM_FPS)
+      return new Uint8Array(await page.screenshot({ type: 'jpeg', quality: 92, clip: { x: 0, y: 0, ...size } }))
+    }
+    const heard = (from: number, to: number): Stereo => {
+      const [a, b] = [from, to].map((frame) => Math.round((frame / FILM_FPS) * RATE))
+      return { l: mixed.mix.l.slice(a, b), r: mixed.mix.r.slice(a, b) }
+    }
+    const cuts: SketchCut[] = []
+    for (const { id, from, to } of places) {
+      cuts.push({ cut: id, video: await withSound({ ...pictures, frames: pictures.frames.slice(from, to) }, size, heard(from, to)), first: await still(from), last: await still(to - 1) })
+    }
+    return { video: await withSound(pictures, size, mixed.mix), cuts, h264: pictures.codec.startsWith('avc1'), mixed }
   } finally {
     await page.close()
   }
@@ -82,7 +112,8 @@ async function withSound(film: EncodedFilm, size: { width: number; height: numbe
   }
   const target = new BufferTarget()
   const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target })
-  const video = new EncodedVideoPacketSource('avc')
+  const h264 = film.codec.startsWith('avc1')
+  const video = new EncodedVideoPacketSource(h264 ? 'avc' : 'vp9')
   const audio = new AudioSampleSource({ codec: 'aac', bitrate: 192_000 })
   output.addVideoTrack(video, { frameRate: FILM_FPS })
   output.addAudioTrack(audio)
@@ -91,7 +122,7 @@ async function withSound(film: EncodedFilm, size: { width: number; height: numbe
   data.set(mix.l)
   data.set(mix.r, mix.l.length)
   const sample = new AudioSample({ data, format: 'f32-planar', numberOfChannels: 2, sampleRate: RATE, timestamp: 0 })
-  const decoderConfig = { codec: film.codec, codedWidth: size.width, codedHeight: size.height, description: film.avcC }
+  const decoderConfig = { codec: film.codec, codedWidth: size.width, codedHeight: size.height, ...(h264 ? { description: film.avcC } : {}) }
   await Promise.all([
     audio.add(sample).then(() => audio.close()),
     (async () => {

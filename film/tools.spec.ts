@@ -118,6 +118,19 @@ describe('brand film tools', () => {
     expect(bytes.size).toBe(0)
   })
 
+  it('the brief for a video model is there without drawing anything, and says what it still needs', async () => {
+    const { run, browser } = await wired()
+    const { filmId } = await run<Changed>('brand.film_create', { name: 'First' })
+    const first = await run<{ prompt: string; shots: { cut: string; state: string }[]; notes: string[] }>('brand.film_brief', { filmId })
+    expect(first.shots.map((s) => s.state)).toEqual(['make', 'drawn', 'drawn'])
+    expect(first.notes).toHaveLength(1)
+    await run('brand.film_edit', { filmId, version: 1, ops: [{ do: 'film', look: 'Warm light' }, { do: 'set_cut', cut: 'point', scene: 'Paper everywhere' }] })
+    const then = await run<typeof first>('brand.film_brief', { filmId })
+    expect(then.prompt).toContain('Paper everywhere')
+    expect([then.shots[1]!.state, then.notes]).toEqual(['make', []])
+    expect(browser).not.toHaveBeenCalled()
+  })
+
   it('a film that cannot be finished says why, and only advises another try where one can help', async () => {
     const { run, browser } = await wired()
     const { filmId } = await run<Changed>('brand.film_create', { name: 'First' })
@@ -126,7 +139,7 @@ describe('brand film tools', () => {
       return (await run<{ render: FilmRender }>('brand.film_render', { filmId, wait: true })).render
     }
     vi.spyOn(console, 'error').mockImplementation(() => {})
-    expect(await finish(new DesignError('unavailable', said('brand_ds_no_video')))).toMatchObject({ status: 'failed', problem: expect.stringMatching(/can’t write videos/) })
+    expect(await finish(new DesignError('unavailable', said('brand_ds_no_video')))).toMatchObject({ status: 'failed', problem: expect.stringMatching(/can’t write finished videos/) })
     expect(await finish(new Error('boom'))).toMatchObject({ status: 'failed', problem: expect.stringMatching(/Try again/) })
     vi.restoreAllMocks()
   })
